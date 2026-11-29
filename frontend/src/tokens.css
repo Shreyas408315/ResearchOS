@@ -36,6 +36,18 @@
   --radius-panel: 0.75rem;
   --radius-overlay: 0.875rem;
   --motion-control: 140ms;
+  --field-bg: #0d1914;
+  --field-panel: #14231b;
+  --field-subtle: #1a3024;
+  --field-text: #edf4eb;
+  --field-muted: #b2c5b7;
+  --field-divider: #31463a;
+  --field-control: #718879;
+  --field-accent: #bbefb6;
+  --field-ink: #13291a;
+  --field-material: #419d69;
+  --field-volume: #27674a;
+  --field-light: #e6ffe1;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;

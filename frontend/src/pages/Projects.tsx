@@ -8,7 +8,6 @@ import {
   Folders,
   Pencil,
   Plus,
-  Search,
   Trash2,
   Ellipsis,
   ListFilter,
@@ -24,6 +23,7 @@ import {
 } from '../components/ui/dropdown-menu'
 import { Skeleton } from '../components/ui/skeleton'
 import ProjectChart from '../components/ProjectChart'
+import { ProjectSearch } from '../components/ProjectSearch'
 import { formatDate } from '../components/UI'
 import { ProjectDialog, type ProjectAction } from '../components/ProjectDialog'
 import type { Project } from '../lib/api'
@@ -104,16 +104,7 @@ export default function Projects({ dashboard = false }: { dashboard?: boolean })
             <Link to="/projects">View all</Link>
           ) : (
             <div className="library-filters">
-              <label className="search">
-                <Search size={17} />
-                <input
-                  type="search"
-                  aria-label="Search projects"
-                  placeholder="Search projects"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </label>
+              <ProjectSearch value={search} onChange={setSearch} />
               <label className="filter-control">
                 <ListFilter size={16} />
                 <select

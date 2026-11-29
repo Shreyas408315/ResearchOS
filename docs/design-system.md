@@ -1,6 +1,6 @@
 # ResearchOS interface foundations
 
-The workspace uses a neutral canvas, deep green actions and a single self-hosted Geist Sans family. Account and project data determine the content density. The landing illustration is a mathematical drawing. The dashboard chart uses the signed-in user's actual project creation dates.
+The workspace uses a neutral canvas, deep green actions and a single self-hosted Geist Sans family. Account and project data determine the content density. The landing instrument uses an interactive torus knot on a dedicated dark scientific surface. The dashboard chart uses the signed-in user's actual project creation dates. [Public experience specification](landing-experience.md)
 
 ## Visual language
 

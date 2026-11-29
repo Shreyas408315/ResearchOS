@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '../components/ui/button'
 import { KeyRound } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import { Brand, Field, ThemeToggle } from '../components/UI'
 import { request } from '../lib/api'
 import { signIn, useSession } from '../lib/session'
@@ -39,6 +40,7 @@ type FormField = {
 }
 
 export default function Auth({ registerMode = false }: { registerMode?: boolean }) {
+  const reduced = useReducedMotion()
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useSession()
@@ -82,7 +84,13 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
         <Brand />
         <ThemeToggle />
       </header>
-      <main id="main" className="auth-card">
+      <motion.main
+        id="main"
+        className="auth-card"
+        initial={reduced ? false : { opacity: 0.9, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.16 }}
+      >
         <span className="feature-icon">
           <KeyRound />
         </span>
@@ -156,7 +164,7 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
             {registerMode ? 'Log in' : 'Create an account'}
           </Link>
         </p>
-      </main>
+      </motion.main>
     </div>
   )
 }

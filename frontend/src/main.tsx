@@ -21,7 +21,9 @@ function App() {
         ? 'Research workspace'
         : pathname.slice(1).replace(/^./, (s) => s.toUpperCase())
     document.title = title + ' · ResearchOS'
-    window.scrollTo(0, 0)
+    const section = pathname === '/' && document.getElementById(window.location.hash.slice(1))
+    if (section) section.scrollIntoView()
+    else window.scrollTo(0, 0)
   }, [pathname])
   return (
     <>
