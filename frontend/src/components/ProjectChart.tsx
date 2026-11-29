@@ -1,17 +1,6 @@
-import type { Project } from '../lib/api'
+import type { ProjectDay } from '../lib/projectOverview'
 
-export default function ProjectChart({ projects }: { projects: Project[] }) {
-  const today = new Date()
-  const counts = new Map<string, number>()
-  for (const project of projects) {
-    const day = new Date(project.created_at).toDateString()
-    counts.set(day, (counts.get(day) ?? 0) + 1)
-  }
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const day = new Date(today)
-    day.setDate(today.getDate() - 6 + i)
-    return { day, count: counts.get(day.toDateString()) || 0 }
-  })
+export default function ProjectChart({ days }: { days: ProjectDay[] }) {
   const total = days.reduce((sum, item) => sum + item.count, 0)
   const max = Math.max(1, ...days.map((item) => item.count))
   return (
@@ -29,12 +18,13 @@ export default function ProjectChart({ projects }: { projects: Project[] }) {
       >
         {days.map(({ day, count }) => (
           <div className="plot-col" key={day.toDateString()}>
-            <div className="plot-value">{count || ' '}</div>
             <div
               className="plot-track"
               title={day.toLocaleDateString() + ' · ' + count + ' projects'}
             >
-              <span style={{ height: (count / max) * 100 + '%' }} />
+              <div className="plot-bar" style={{ height: (count / max) * 100 + '%' }}>
+                {count > 0 && <span className="plot-value">{count}</span>}
+              </div>
             </div>
             <span>{day.toLocaleDateString(undefined, { weekday: 'short' })}</span>
           </div>

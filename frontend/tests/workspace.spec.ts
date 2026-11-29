@@ -17,7 +17,8 @@ async function accessible(page: Page) {
 
 test('landing, theme switch and protected dashboard', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Give your research direction.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Follow the thread.' })).toBeVisible()
+  await expect(page.locator('.signature-entry')).toHaveCount(0)
   await accessible(page)
   const initial = await page.locator('html').getAttribute('data-theme')
   await page.getByRole('button', { name: /Switch to .* theme/ }).click()
@@ -30,7 +31,7 @@ test('landing, theme switch and protected dashboard', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 })
   await page.goto('/')
   await expect(
-    page.locator('.research-intro').getByRole('link', { name: 'Create workspace' }),
+    page.locator('.signature-editorial').getByRole('link', { name: 'Create workspace' }),
   ).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

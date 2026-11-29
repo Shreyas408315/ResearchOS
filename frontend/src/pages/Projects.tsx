@@ -28,6 +28,7 @@ import { formatDate } from '../components/UI'
 import { ProjectDialog, type ProjectAction } from '../components/ProjectDialog'
 import type { Project } from '../lib/api'
 import { api, useSession } from '../lib/session'
+import { projectOverview } from '../lib/projectOverview'
 
 export default function Projects({ dashboard = false }: { dashboard?: boolean }) {
   const { user } = useSession()
@@ -38,11 +39,12 @@ export default function Projects({ dashboard = false }: { dashboard?: boolean })
   const key = ['projects', user!.id]
   const query = useQuery({ queryKey: key, queryFn: () => api<Project[]>('/projects') })
   const projects = query.data || []
+  const overview = dashboard ? projectOverview(projects) : null
   const term = search.trim().toLowerCase()
   const cutoff = new Date()
   cutoff.setDate(cutoff.getDate() - days)
   const visible = dashboard
-    ? projects.slice(0, 5)
+    ? overview!.recent
     : projects.filter(
         (project) =>
           (project.name + ' ' + project.description).toLowerCase().includes(term) &&
@@ -76,12 +78,12 @@ export default function Projects({ dashboard = false }: { dashboard?: boolean })
               <Folders size={18} />
               Total projects
             </div>
-            <strong>{query.isSuccess ? projects.length : '—'}</strong>
+            <strong>{query.isSuccess ? overview?.total : '—'}</strong>
             <Link to="/projects">View projects</Link>
           </section>
           <section className="chart-panel">
             {query.isSuccess ? (
-              <ProjectChart projects={projects} />
+              <ProjectChart days={overview!.days} />
             ) : (
               <div role="status">
                 {query.isPending ? (

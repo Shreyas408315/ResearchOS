@@ -1,7 +1,17 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei/core/OrbitControls'
-import { MathUtils, Spherical, TorusKnotGeometry, Vector3, type Group } from 'three'
+import {
+  MathUtils,
+  PMREMGenerator,
+  Spherical,
+  TorusKnotGeometry,
+  Vector3,
+  type Group,
+  type MeshPhysicalMaterial,
+  type LineBasicMaterial,
+} from 'three'
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { useMotionValueEvent, type MotionValue } from 'motion/react'
 import type { CameraCommand, KnotParameters, Perspective, SurfaceMode } from './knot'
 
@@ -25,11 +35,26 @@ const positions: Record<Perspective, [number, number, number]> = {
 }
 const minDistance = 5.45
 const maxDistance = 12
-const rotation: [number, number, number] = [0.17, -0.34, 0.41]
+const rotation: [number, number, number] = [0.12, -0.42, 0.98]
 const radius = 1.22
-const tube = 0.225
 
-function traceSurface(p: number, q: number, rings: number, sides: number) {
+const etch: MeshPhysicalMaterial['onBeforeCompile'] = (shader) => {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec2 surfaceUV;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nsurfaceUV = uv;')
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec2 surfaceUV;')
+    .replace(
+      '#include <roughnessmap_fragment>',
+      `#include <roughnessmap_fragment>
+      float toolMarks = sin(6.283185 * (surfaceUV.x * 148.0 + surfaceUV.y * 3.0));
+      float brushing = sin(6.283185 * (surfaceUV.y * 34.0 + surfaceUV.x * 11.0));
+      roughnessFactor += 0.037 * toolMarks + 0.023 * brushing;
+      diffuseColor.rgb *= 0.96 + 0.04 * brushing;`,
+    )
+}
+
+function traceSurface(p: number, q: number, tube: number, rings: number, sides: number) {
   const geometry = new TorusKnotGeometry(radius, tube + 0.002, rings, sides, p, q)
   const position = geometry.getAttribute('position')
   const segments: number[] = []
@@ -62,21 +87,44 @@ function Instrument({
 }: SceneProps) {
   const orbit = useRef<ComponentRef<typeof OrbitControls>>(null)
   const model = useRef<Group>(null)
+  const wireMaterial = useRef<LineBasicMaterial>(null)
   const framed = useRef(false)
+  const nextPaint = useRef(0)
+  const assembly = useRef(0)
   const manuallyMoved = useRef(false)
   const previousRevision = useRef(command.revision)
   const [hovered, setHovered] = useState(false)
   const camera = useThree((state) => state.camera)
   const renderer = useThree((state) => state.gl)
+  const scene = useThree((state) => state.scene)
   const invalidate = useThree((state) => state.invalidate)
   const width = useThree((state) => state.size.width)
   const compact = width < 510
   const rings = compact ? 160 : 256
   const sides = compact ? 16 : 24
+  const tube = 0.235 * Math.min(1, 6 / (parameters.p + parameters.q))
   const traces = useMemo(
-    () => traceSurface(parameters.p, parameters.q, rings, sides),
-    [parameters.p, parameters.q, rings, sides],
+    () => traceSurface(parameters.p, parameters.q, tube, rings, sides),
+    [parameters.p, parameters.q, tube, rings, sides],
   )
+
+  useLayoutEffect(() => {
+    const room = new RoomEnvironment()
+    const generator = new PMREMGenerator(renderer)
+    const probe = generator.fromScene(room, 0.12)
+    const previous = scene.environment
+    const previousIntensity = scene.environmentIntensity
+    scene.environment = probe.texture
+    scene.environmentIntensity = 0.82
+    room.dispose()
+    generator.dispose()
+    invalidate()
+    return () => {
+      scene.environment = previous
+      scene.environmentIntensity = previousIntensity
+      probe.dispose()
+    }
+  }, [renderer, scene, invalidate])
 
   useLayoutEffect(() => {
     const element = renderer.domElement
@@ -85,12 +133,15 @@ function Instrument({
       onFailure()
     }
     element.addEventListener('webglcontextlost', lost)
-    return () => element.removeEventListener('webglcontextlost', lost)
+    return () => {
+      element.removeEventListener('webglcontextlost', lost)
+      cancelAnimationFrame(nextPaint.current)
+    }
   }, [renderer, onFailure])
 
   useLayoutEffect(() => {
     if (camera.type !== 'PerspectiveCamera' || !('fov' in camera)) return
-    camera.fov = compact ? 44 : 39
+    camera.fov = compact ? 46 : 34
     camera.updateProjectionMatrix()
     invalidate()
   }, [camera, compact, invalidate])
@@ -136,29 +187,40 @@ function Instrument({
     invalidate()
   })
 
-  useFrame(() => {
-    if (framed.current) return
-    framed.current = true
-    onReady()
+  const wire = mode === 'wire'
+  const traceOpacity = wire ? 0.78 : hovered ? 0.34 : 0.2
+  useFrame((_, delta) => {
+    if (!framed.current) {
+      framed.current = true
+      nextPaint.current = requestAnimationFrame(onReady)
+    }
+    if (reduced || assembly.current >= 1 || !model.current) return
+    assembly.current = Math.min(1, assembly.current + Math.min(delta, 0.04) / 0.59)
+    const ease = 1 - (1 - assembly.current) ** 3
+    model.current.scale.setScalar(0.86 + ease * 0.14)
+    if (wireMaterial.current)
+      wireMaterial.current.opacity = MathUtils.lerp(0.82, traceOpacity, ease)
+    if (assembly.current < 1 && visible) invalidate()
   })
 
-  const wire = mode === 'wire'
   return (
     <>
-      <hemisphereLight color={colors.highlight} groundColor={colors.mesh} intensity={1.5} />
-      <directionalLight color={colors.highlight} position={[-3, 5, 5]} intensity={3.9} />
-      <directionalLight color={colors.grid} position={[1, 2, -5]} intensity={5.2} />
-      <directionalLight color={colors.highlight} position={[4, -4, 2]} intensity={0.72} />
+      <hemisphereLight color={colors.highlight} groundColor={colors.mesh} intensity={0.65} />
+      <directionalLight color={colors.highlight} position={[-3, 5, 5]} intensity={2.2} />
+      <directionalLight color={colors.grid} position={[1, 2, -5]} intensity={2.55} />
+      <directionalLight color={colors.highlight} position={[4, -4, 2]} intensity={0.68} />
       <group ref={model} rotation={rotation}>
         <mesh onPointerOver={() => setHovered(true)} onPointerOut={() => setHovered(false)}>
           <torusKnotGeometry args={[radius, tube, rings, sides, parameters.p, parameters.q]} />
           <meshPhysicalMaterial
             color={colors.mesh}
-            roughness={0.36}
-            metalness={0.41}
-            clearcoat={0.28}
+            roughness={0.42}
+            metalness={0.72}
+            clearcoat={0.14}
+            clearcoatRoughness={0.52}
+            onBeforeCompile={etch}
             emissive={colors.grid}
-            emissiveIntensity={hovered ? 0.18 : 0.035}
+            emissiveIntensity={hovered ? 0.1 : 0.024}
             colorWrite={!wire}
           />
         </mesh>
@@ -167,8 +229,9 @@ function Instrument({
             <bufferAttribute attach="attributes-position" args={[traces, 3]} />
           </bufferGeometry>
           <lineBasicMaterial
+            ref={wireMaterial}
             color={colors.grid}
-            opacity={wire ? 0.72 : hovered ? 0.34 : 0.19}
+            opacity={traceOpacity}
             transparent
             depthWrite={false}
           />

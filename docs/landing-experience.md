@@ -1,4 +1,6 @@
-# ResearchOS public experience
+# ResearchOS public experience, first redesign
+
+This document records the first redesign. [Current public experience](signature-experience.md)
 
 The homepage introduces a private research workspace. The principal action opens registration or returns a signed-in visitor to their dashboard. The instrument lets visitors manipulate a mathematical structure. The scroll diagram shows that structure resolving into a project and its supporting questions, sources, and notes. The sample workspace then lets visitors practice finding and opening a project. A dashboard screenshot, captured from a disposable ResearchOS account with sample projects, shows how the real workspace summarizes recent work.
 

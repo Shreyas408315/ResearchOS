@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 const viewports = [
   { width: 1920, height: 1080 },
@@ -11,16 +11,49 @@ const viewports = [
   { width: 360, height: 800 },
 ]
 
+async function waitForHomepage(page: Page) {
+  await expect(page.getByRole('heading', { name: 'Follow the thread.' })).toBeVisible({
+    timeout: 25000,
+  })
+  await expect(page.locator('.signature-entry')).toHaveCount(0)
+}
+
+test('a stalled application bundle keeps a visible reload option', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop-light', 'One HTML bootstrap fixture')
+  const entryBundle = /\/assets\/index-.*\.js$/
+  await page.route(entryBundle, (route) => route.abort())
+  await page.goto('/')
+  const shell = page.locator('#signature-bootstrap')
+  await expect(shell.getByRole('status')).toHaveText('Starting ResearchOS…')
+  await expect(shell.getByRole('status')).toContainText('taking longer to start', { timeout: 12000 })
+  await expect(shell.getByRole('link', { name: 'Reload ResearchOS' })).toHaveAttribute('href', '/')
+  await page.unroute(entryBundle)
+  await shell.getByRole('link', { name: 'Reload ResearchOS' }).click()
+  await waitForHomepage(page)
+})
+
 test('instrument initializes and responds to keyboard, pointer, and mathematical parameters', async ({
   page,
-}) => {
+}, info) => {
   const failures: string[] = []
   page.on('pageerror', (error) => failures.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /shader error|VALIDATE_STATUS/i.test(message.text()))
+      failures.push(message.text())
+  })
   page.on('response', (response) => {
     if (response.status() >= 400 && response.request().resourceType() !== 'fetch')
       failures.push(response.url())
   })
 
+  let openShell!: () => void
+  const shell = new Promise<void>((resolve) => {
+    openShell = resolve
+  })
+  await page.route(/\/assets\/index-.*\.js$/, async (route) => {
+    await shell
+    await route.continue()
+  })
   let openScene!: () => void
   const blocked = new Promise<void>((resolve) => {
     openScene = resolve
@@ -29,13 +62,19 @@ test('instrument initializes and responds to keyboard, pointer, and mathematical
     await blocked
     await route.continue()
   })
-  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await page.goto('/', { waitUntil: 'commit' })
+  await expect(page.locator('#signature-bootstrap')).toBeVisible()
+  openShell()
   const instrument = page.locator('.instrument')
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(
-    instrument.getByRole('status').filter({ hasText: 'Initializing 3D study' }),
-  ).toBeVisible()
+  const introduction = page.locator('.signature-entry')
+  await expect(introduction.getByRole('status')).toContainText('Rendering the research instrument')
+  if (process.env.LANDING_REVIEW_DIR && info.project.name === 'desktop-light') {
+    const dir = path.resolve(process.env.LANDING_REVIEW_DIR)
+    await mkdir(dir, { recursive: true })
+    await page.screenshot({ path: path.join(dir, 'branded-introduction.png') })
+  }
   openScene()
+  await waitForHomepage(page)
   await expect(instrument).toHaveAttribute('data-renderer', 'ready', { timeout: 25000 })
   const canvas = instrument.locator('canvas')
   await expect(canvas).toBeVisible()
@@ -66,10 +105,63 @@ test('instrument initializes and responds to keyboard, pointer, and mathematical
   await page.mouse.up()
   expect((await canvas.screenshot()).equals(beforeDrag)).toBe(false)
   expect(failures).toEqual([])
+  await page.reload()
+  await waitForHomepage(page)
+  expect(await page.evaluate(() => sessionStorage.getItem('researchos.entry.v2'))).toBe('seen')
+})
+
+test('a stalled scene can be skipped and internal navigation keeps the intro dismissed', async ({
+  page,
+}) => {
+  let release!: () => void
+  const paused = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(/\/assets\/KnotScene-.*\.js$/, async (route) => {
+    await paused
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: 'Skip introduction' }).press('Enter')
+  await waitForHomepage(page)
+  await expect(page.locator('main')).toBeFocused()
+  release()
+  await page.locator('.signature-editorial').getByRole('link', { name: 'Create workspace' }).click()
+  await expect(page).toHaveURL(/\/register$/)
+  await expect(page.locator('.signature-entry')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Create your workspace' })).toBeVisible()
+  await page.getByRole('banner').getByRole('link', { name: 'ResearchOS home' }).click()
+  await waitForHomepage(page)
+})
+
+test('research map connects neighbours and reveals project context', async ({ page }) => {
+  await page.goto('/#features')
+  await waitForHomepage(page)
+  const map = page.getByRole('group', { name: 'Research relationships' })
+  const sources = map.getByRole('button', { name: 'Sources' })
+  await sources.hover()
+  await expect(map.getByRole('button', { name: 'Question' })).toHaveAttribute(
+    'data-related',
+    'true',
+  )
+  await expect(map.getByRole('button', { name: 'Next steps' })).not.toHaveAttribute(
+    'data-related',
+    'true',
+  )
+  await sources.press('Enter')
+  await expect(sources).toHaveAttribute('aria-pressed', 'true')
+  const detail = page.getByRole('complementary', { name: 'Selected relationship' })
+  await expect(detail.getByRole('heading', { name: 'Sources' })).toBeVisible()
+  await expect(detail.getByText('Project description', { exact: true })).toBeVisible()
+  await detail.getByRole('button', { name: 'Observations' }).click()
+  await expect(detail.getByRole('heading', { name: 'Observations' })).toBeVisible()
 })
 
 test('workspace preview, themes, anchors and mobile navigation', async ({ page }) => {
   await page.goto('/')
+  await waitForHomepage(page)
+  await page.getByRole('link', { name: 'Explore in 3D' }).click()
+  await expect(page).toHaveURL(/#instrument$/)
   const mobile = page.getByRole('button', { name: 'Open site navigation' })
   if (await mobile.isVisible()) {
     await mobile.press('Enter')
@@ -100,8 +192,12 @@ test('workspace preview, themes, anchors and mobile navigation', async ({ page }
   await expect(demo.getByText('No matching projects')).toBeVisible()
   await demo.getByRole('button', { name: 'Clear filters' }).click()
   await demo.getByRole('tab', { name: 'Projects' }).focus()
-  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowRight')
   await expect(demo.getByRole('tabpanel', { name: 'Overview' })).toBeVisible()
+  await expect(demo.getByText('4 projects created in the last 7 days')).toBeVisible()
+  await demo.getByRole('button', { name: /Citation networks/ }).click()
+  await expect(demo.getByRole('heading', { name: 'Citation networks' })).toBeVisible()
+  await demo.getByRole('tab', { name: 'Overview' }).click()
   await demo.getByRole('button', { name: 'Browse projects' }).click()
   await expect(demo.getByRole('tabpanel', { name: 'Projects' })).toBeVisible()
   await expect(
@@ -123,19 +219,13 @@ test('reduced motion and unavailable WebGL preserve the experience', async ({ pa
   await page.goto('/')
   const instrument = page.locator('.instrument')
   await expect(instrument).toHaveAttribute('data-renderer', 'projection')
+  await waitForHomepage(page)
   await expect(instrument.locator('.knot-projection')).toBeVisible()
   const first = await instrument.locator('.knot-projection path').first().getAttribute('d')
   await instrument.getByLabel('Parameter q').selectOption('5')
   await expect(instrument.locator('.knot-projection path').first()).not.toHaveAttribute('d', first!)
-  const diagram = page.getByRole('img', { name: /Concept diagram/ })
-  await expect(diagram).toBeVisible()
-  expect(
-    await diagram.locator('.network-project').evaluate((element: SVGGraphicsElement) => ({
-      x: Math.round(element.getCTM()!.e),
-      y: Math.round(element.getCTM()!.f),
-    })),
-  ).not.toEqual({ x: 0, y: 0 })
-  await page.locator('.research-intro').getByRole('link', { name: 'Create workspace' }).click()
+  await expect(page.getByRole('group', { name: 'Research relationships' })).toBeVisible()
+  await page.locator('.signature-editorial').getByRole('link', { name: 'Create workspace' }).click()
   await expect(page).toHaveURL(/\/register$/)
 })
 
@@ -153,6 +243,7 @@ test('touch orbit opts in without taking over page scrolling', async ({ browser 
     await page.goto('/')
     const instrument = page.locator('.instrument')
     await expect(instrument).toHaveAttribute('data-renderer', 'ready', { timeout: 25000 })
+    await waitForHomepage(page)
     const toggle = instrument.getByRole('button', { name: 'Touch orbit' })
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await expect(instrument.locator('.scope-graphics')).toHaveCSS('pointer-events', 'none')
@@ -200,12 +291,7 @@ test('capture homepage at the six release viewports', async ({ page, browser }, 
       await expect(capture.locator('.instrument')).toHaveAttribute('data-renderer', 'ready', {
         timeout: 25000,
       })
-      const dashboardImage = capture.locator('.research-return img')
-      await dashboardImage.scrollIntoViewIfNeeded()
-      await expect
-        .poll(() => dashboardImage.evaluate((img: HTMLImageElement) => img.naturalWidth))
-        .toBe(838)
-      await capture.evaluate(() => window.scrollTo(0, 0))
+      await waitForHomepage(capture)
       expect(await capture.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       )
@@ -227,6 +313,7 @@ test('capture homepage at the six release viewports', async ({ page, browser }, 
   await expect(page.locator('.instrument')).toHaveAttribute('data-renderer', 'ready', {
     timeout: 25000,
   })
+  await waitForHomepage(page)
   await page.getByRole('button', { name: 'Wireframe' }).press('Enter')
   await page.screenshot({ path: path.join(dir, 'wireframe.png'), animations: 'disabled' })
   await page.locator('#features').scrollIntoViewIfNeeded()
@@ -237,4 +324,8 @@ test('capture homepage at the six release viewports', async ({ page, browser }, 
   await page
     .locator('.demo-shell')
     .screenshot({ path: path.join(dir, 'workspace-preview.png'), animations: 'disabled' })
+  await page.getByRole('tab', { name: 'Overview' }).click()
+  await page
+    .locator('.demo-shell')
+    .screenshot({ path: path.join(dir, 'dashboard-preview.png'), animations: 'disabled' })
 })

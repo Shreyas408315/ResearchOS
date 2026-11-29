@@ -1,90 +1,120 @@
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Tabs } from '@base-ui/react/tabs'
 import {
+  ArrowUpRight,
+  CalendarDays,
   Folder,
   FolderOpen,
-  LayoutDashboard,
   Folders,
-  CalendarDays,
-  BookOpenText,
+  LayoutDashboard,
 } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { ProjectSearch } from '../../components/ProjectSearch'
 import { Button } from '../../components/ui/button'
+import ProjectChart from '../../components/ProjectChart'
+import { formatDate } from '../../components/UI'
+import { projectOverview } from '../../lib/projectOverview'
 
-const samples = [
+const sampleContent = [
   {
     id: 'coasts',
     name: 'Coastal sediment atlas',
     area: 'Fieldwork',
-    date: '12 Nov 2026',
-    summary: 'How does grain size vary along a coastline after seasonal storms?',
+    created: 5,
+    updated: 0,
+    question: 'How does grain size vary along a coastline after seasonal storms?',
     description:
-      'Catalog sediment samples from three transects. Compare grain size, mineral composition, and deposition patterns against local tide records.',
+      'Catalog sediment samples from three transects. Compare grain size and deposition patterns against local tide records.',
   },
   {
     id: 'canopy',
     name: 'Canopy temperature study',
     area: 'Fieldwork',
-    date: '08 Nov 2026',
-    summary: 'How much does tree cover cool a pedestrian route?',
+    created: 3,
+    updated: 1,
+    question: 'How much does tree cover cool a pedestrian route?',
     description:
-      'Compare temperature readings across shaded and exposed plots. Record sensor placement and revisit measurements after afternoon peak heating.',
+      'Compare readings across shaded and exposed plots. Record sensor placement and revisit the results after peak afternoon heating.',
   },
   {
     id: 'citations',
     name: 'Citation networks',
     area: 'Literature',
-    date: '02 Nov 2026',
-    summary: 'Which papers link otherwise separate lines of inquiry?',
+    created: 1,
+    updated: 1,
+    question: 'Which papers link separate lines of inquiry?',
     description:
-      'Review the references in a reading list and identify recurring source papers. Record possible connections to follow up in the next review.',
+      'Review the references in a reading list. Record the papers that appear across disciplines and identify connections to follow up.',
   },
   {
     id: 'imaging',
     name: 'Microscopy methods',
     area: 'Literature',
-    date: '28 Oct 2026',
-    summary: 'Which imaging methods resolve boundaries most consistently?',
+    created: 1,
+    updated: 1,
+    question: 'Which imaging methods resolve boundaries most consistently?',
     description:
       'Summarize the sample preparation and settings used in published fluorescence imaging workflows.',
   },
 ] as const
 
+function createSamples() {
+  const today = new Date()
+  const date = (days: number) =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() - days, 12).toISOString()
+  return sampleContent.map((project) => ({
+    ...project,
+    created_at: date(project.created),
+    updated_at: date(project.updated),
+  }))
+}
+
 export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
+  const [projects] = useState(createSamples)
   const [tab, setTab] = useState('projects')
   const [search, setSearch] = useState('')
   const [area, setArea] = useState('All projects')
-  const [selected, setSelected] = useState<string>(samples[0].id)
+  const [selected, setSelected] = useState<string>(projects[0].id)
   const reduced = useReducedMotion()
+  const projectTab = useRef<HTMLButtonElement>(null)
+  const overview = useMemo(() => projectOverview(projects), [projects])
   const term = search.trim().toLowerCase()
-  const filtered = samples.filter(
-    (project) =>
-      (area === 'All projects' || area === project.area) &&
-      (project.name + ' ' + project.description + ' ' + project.summary)
-        .toLowerCase()
-        .includes(term),
+  const filtered = projects.filter(
+    (item) =>
+      (area === 'All projects' || area === item.area) &&
+      (item.name + ' ' + item.description + ' ' + item.question).toLowerCase().includes(term),
   )
-  const active = filtered.find((project) => project.id === selected) || filtered[0]
+  const project = filtered.find((item) => item.id === selected) || filtered[0]
+  function showProjects() {
+    setTab('projects')
+    projectTab.current?.focus()
+  }
+
+  function open(id: string) {
+    setSearch('')
+    setArea('All projects')
+    setSelected(id)
+    showProjects()
+  }
 
   return (
-    <section id="product" className="research-preview">
+    <section id="product" className="signature-product">
       <div className="research-bound">
-        <div className="preview-intro">
+        <div className="chapter-heading">
           <div>
-            <p className="research-kicker">Product overview</p>
-            <h2>Open a research project.</h2>
+            <p className="research-kicker">Inside the workspace</p>
+            <h2>From open question to organized project.</h2>
           </div>
           <p>
-            Try the project library. Find a sample project, select it, and see how its research
-            context stays within reach.
+            Search the sample library, open a project, or switch to the dashboard to see how recent
+            work is summarized.
           </p>
         </div>
-        <div className="demo-shell">
+        <Tabs.Root value={tab} onValueChange={setTab} className="demo-shell signature-demo">
           <div className="demo-top">
             <span>
-              <img src="/mark.svg" width="24" height="24" alt="" /> ResearchOS{' '}
+              <img src="/mark.svg" width="25" height="25" alt="" /> ResearchOS{' '}
               <span className="demo-slash">/</span> Workspace preview
             </span>
             <span className="demo-sample">
@@ -92,118 +122,144 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
               Sample data
             </span>
           </div>
-          <Tabs.Root
-            orientation="horizontal"
-            value={tab}
-            onValueChange={setTab}
-            className="demo-workspace"
+          <Tabs.List
+            activateOnFocus
+            aria-label="Sample workspace views"
+            className="signature-demo-tabs"
           >
-            <div className="demo-sidebar">
-              <Tabs.List aria-label="Sample workspace views" className="demo-tabs" activateOnFocus>
-                <Tabs.Tab value="overview">
-                  <LayoutDashboard size={16} aria-hidden="true" /> Overview
-                </Tabs.Tab>
-                <Tabs.Tab value="projects">
-                  <Folders size={16} aria-hidden="true" /> Projects
-                </Tabs.Tab>
-              </Tabs.List>
+            <Tabs.Tab value="projects" ref={projectTab}>
+              <Folders size={17} aria-hidden="true" /> Projects
+            </Tabs.Tab>
+            <Tabs.Tab value="overview">
+              <LayoutDashboard size={17} aria-hidden="true" /> Overview
+            </Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value="projects" className="demo-tab-panel signature-library">
+            <div className="signature-list">
+              <div className="demo-library-heading">
+                <h3>Project library</h3>
+                <span role="status">
+                  {filtered.length} {filtered.length === 1 ? 'project' : 'projects'}
+                </span>
+              </div>
+              <div className="demo-filters">
+                <ProjectSearch value={search} onChange={setSearch} />
+                <select
+                  aria-label="Filter sample projects"
+                  value={area}
+                  onChange={(event) => setArea(event.target.value)}
+                >
+                  {['All projects', 'Fieldwork', 'Literature'].map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </div>
+              {project ? (
+                <ul className="signature-rows">
+                  {filtered.map((item) => (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        aria-pressed={item.id === project.id}
+                        onClick={() => setSelected(item.id)}
+                      >
+                        <span className="project-symbol">
+                          <Folder size={17} aria-hidden="true" />
+                        </span>
+                        <span className="row-label">
+                          <strong>{item.name}</strong>
+                          <small>{item.area}</small>
+                        </span>
+                        <time dateTime={item.updated_at}>{formatDate(item.updated_at)}</time>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="demo-empty signature-empty">
+                  <FolderOpen size={22} aria-hidden="true" />
+                  <p>No matching projects</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSearch('')
+                      setArea('All projects')
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                </div>
+              )}
             </div>
-            <Tabs.Panel value="projects" className="demo-tab-panel demo-library">
-              <div className="demo-list-pane">
-                <div className="demo-library-heading">
-                  <h3>Projects</h3>
-                  <span role="status">
-                    {filtered.length} {filtered.length === 1 ? 'project' : 'projects'}
-                  </span>
-                </div>
-                <div className="demo-filters">
-                  <ProjectSearch value={search} onChange={setSearch} />
-                  <select
-                    aria-label="Filter sample projects"
-                    value={area}
-                    onChange={(e) => setArea(e.target.value)}
-                  >
-                    {['All projects', 'Fieldwork', 'Literature'].map((value) => (
-                      <option key={value}>{value}</option>
-                    ))}
-                  </select>
-                </div>
-                {active ? (
-                  <ul className="demo-projects">
-                    {filtered.map((project) => (
-                      <li key={project.id}>
-                        <button
-                          aria-pressed={active.id === project.id}
-                          onClick={() => setSelected(project.id)}
-                        >
-                          <span className="project-symbol">
-                            <Folder size={17} aria-hidden="true" />
-                          </span>
-                          <span>
-                            <strong>{project.name}</strong>
-                            <small>{project.area}</small>
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <div className="demo-empty">
-                    <FolderOpen size={23} aria-hidden="true" />
-                    <p>No matching projects</p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setSearch('')
-                        setArea('All projects')
-                      }}
-                    >
-                      Clear filters
-                    </Button>
-                  </div>
-                )}
-              </div>
-              <div className="demo-detail" aria-live="polite">
-                {active ? (
-                  <motion.article
-                    key={active.id}
-                  initial={reduced ? false : { y: 5 }}
+            <div className="signature-detail" aria-live="polite">
+              {project ? (
+                <motion.article
+                  key={project.id}
+                  initial={reduced ? false : { y: 4 }}
                   animate={{ y: 0 }}
-                    transition={{ duration: 0.18 }}
-                  >
-                    <span className="demo-detail-icon">
-                      <FolderOpen size={22} aria-hidden="true" />
-                    </span>
-                    <p className="research-kicker">{active.area}</p>
-                    <h3>{active.name}</h3>
-                    <p className="demo-question">{active.summary}</p>
-                    <p>{active.description}</p>
-                    <p className="demo-updated">
-                      <CalendarDays size={15} aria-hidden="true" /> Updated {active.date}
-                    </p>
-                  </motion.article>
-                ) : (
-                  <p>Clear the filters or try another search to see a project.</p>
-                )}
+                  transition={{ duration: 0.18 }}
+                >
+                  <span className="demo-detail-icon">
+                    <FolderOpen size={23} aria-hidden="true" />
+                  </span>
+                  <p className="research-kicker">{project.area}</p>
+                  <h3>{project.name}</h3>
+                  <dl>
+                    <div>
+                      <dt>Research question</dt>
+                      <dd>{project.question}</dd>
+                    </div>
+                    <div>
+                      <dt>Project description</dt>
+                      <dd>{project.description}</dd>
+                    </div>
+                  </dl>
+                  <p className="demo-updated">
+                    <CalendarDays size={16} aria-hidden="true" /> Updated{' '}
+                    <time dateTime={project.updated_at}>{formatDate(project.updated_at)}</time>
+                  </p>
+                </motion.article>
+              ) : (
+                <p>Choose a project to see its details.</p>
+              )}
+            </div>
+          </Tabs.Panel>
+          <Tabs.Panel value="overview" className="demo-tab-panel signature-overview">
+            <div className="signature-summary">
+              <div className="signature-count">
+                <Folders size={20} aria-hidden="true" />
+                <p>Total sample projects</p>
+                <strong>{overview.total}</strong>
               </div>
-            </Tabs.Panel>
-            <Tabs.Panel value="overview" className="demo-tab-panel demo-overview">
-              <BookOpenText size={23} aria-hidden="true" />
-              <h3>Workspace overview</h3>
-              <p>{samples.length} sample projects across fieldwork and literature.</p>
-              <Button variant="outline" onClick={() => setTab('projects')}>
-                Browse projects
-              </Button>
-            </Tabs.Panel>
-          </Tabs.Root>
-        </div>
-        <a className="sr-only" href="#start">
-          Skip to workspace sign-up
-        </a>
+              <ProjectChart days={overview.days} />
+            </div>
+            <div className="signature-recents">
+              <div className="demo-library-heading">
+                <h3>Recent projects</h3>
+                <button type="button" onClick={showProjects}>
+                  Browse projects
+                </button>
+              </div>
+              <ul>
+                {overview.recent.map((item) => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => open(item.id)}>
+                      <Folder size={17} aria-hidden="true" />
+                      <span>{item.name}</span>
+                      <time dateTime={item.updated_at}>{formatDate(item.updated_at)}</time>
+                      <ArrowUpRight size={15} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Tabs.Panel>
+        </Tabs.Root>
         <div className="demo-caption">
           <Link to={signedIn ? '/dashboard' : '/register'}>
-            {signedIn ? 'Open your workspace' : 'Create your own workspace'}
+            {signedIn ? 'Open your workspace' : 'Create your own workspace'}{' '}
+            <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
         </div>
       </div>

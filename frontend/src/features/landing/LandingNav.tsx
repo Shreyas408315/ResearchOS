@@ -5,7 +5,7 @@ import { Brand, Dialog, ThemeToggle } from '../../components/UI'
 
 export const repository = 'https://github.com/Shreyas408315/ResearchOS'
 const links = [
-  { id: 'features', text: 'Features' },
+  { id: 'features', text: 'Research map' },
   { id: 'product', text: 'Product overview' },
 ]
 
@@ -47,7 +47,7 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
   )
 
   return (
-    <header className="research-nav field-theme">
+    <header className="research-nav">
       <div className="research-bound nav-inner">
         <Brand />
         <nav aria-label="Main navigation">{anchors}</nav>

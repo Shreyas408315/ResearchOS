@@ -74,12 +74,20 @@ function CameraButtons({ execute }: { execute: (action: CameraAction) => void })
   )
 }
 
-export function ResearchInstrument({ progression }: { progression: MotionValue<number> }) {
+export type ScenePhase = 'loading' | 'ready' | 'projection'
+
+export function ResearchInstrument({
+  progression,
+  onPhase,
+}: {
+  progression: MotionValue<number>
+  onPhase: (phase: ScenePhase) => void
+}) {
   const scope = useRef<HTMLDivElement>(null)
   const visible = useInView(scope)
   const near = useInView(scope, { once: true, margin: '100px' })
   const reduced = useReducedMotion() === true
-  const [phase, setPhase] = useState<'loading' | 'ready' | 'projection'>('loading')
+  const [phase, setPhase] = useState<ScenePhase>('loading')
   const [colors, setColors] = useState<{ mesh: string; grid: string; highlight: string }>()
   const [parameters, update] = useState(defaultKnot)
   const [perspective, setPerspective] = useState<Perspective>('angled')
@@ -89,6 +97,10 @@ export function ResearchInstrument({ progression }: { progression: MotionValue<n
   const [projection, setProjection] = useState({ angle: 0, zoom: 1 })
   const ready = useCallback(() => setPhase('ready'), [])
   const failed = useCallback(() => setPhase('projection'), [])
+
+  useEffect(() => {
+    onPhase(phase)
+  }, [phase, onPhase])
 
   useEffect(() => {
     if (!near) return
@@ -125,7 +137,7 @@ export function ResearchInstrument({ progression }: { progression: MotionValue<n
       <div className="scope-stage" data-touch-orbit={touchOrbit}>
         <div className="scope-meta">
           <ScanLine aria-hidden="true" size={15} />
-          <span>Parametric study</span>
+          <span>Torus knot</span>
           <span className="scope-id">
             K({parameters.p}, {parameters.q})
           </span>
