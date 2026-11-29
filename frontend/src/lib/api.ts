@@ -1,0 +1,66 @@
+export interface User {
+  id: string
+  full_name: string
+  email: string
+  is_active: boolean
+  is_verified: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface Project {
+  id: string
+  name: string
+  description: string
+  owner_id: string
+  created_at: string
+  updated_at: string
+}
+
+export type ProjectInput = Pick<Project, 'name' | 'description'>
+export type LoginResult = { access_token: string; user: User; token_type: 'bearer' }
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+export async function request<T>(
+  path: string,
+  method = 'GET',
+  data?: unknown,
+  token?: string,
+): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch('/api/v1' + path, {
+      method,
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {
+        'X-ResearchOS-Request': '1',
+        ...(data === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+      },
+      body: data === undefined ? undefined : JSON.stringify(data),
+    })
+  } catch {
+    throw new ApiError(0, 'Connection lost. Check your connection and try again.')
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    const detail = body.detail
+    const message =
+      typeof detail === 'string'
+        ? detail
+        : Array.isArray(detail)
+          ? detail.map((e) => e.loc.slice(1).join('.') + ' — ' + e.msg).join(' ')
+          : 'The server could not complete your request. Please try again.'
+    throw new ApiError(response.status, message)
+  }
+  return response.status === 204 ? (undefined as T) : (response.json() as Promise<T>)
+}

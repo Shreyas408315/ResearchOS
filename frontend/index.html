@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="A private workspace to organize and manage your research projects."
+    />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <title>ResearchOS · Research workspace</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem('researchos-theme') ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

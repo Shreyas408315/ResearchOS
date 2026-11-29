@@ -1,0 +1,58 @@
+/* ResearchOS design foundations. All interface surfaces inherit these roles. */
+:root {
+  color-scheme: light;
+  --page: #f8f9f6;
+  --surface: #ffffff;
+  --subtle: #f0f3ee;
+  --ink: #192820;
+  --muted: #516157;
+  --line: #d7ded7;
+  --control-line: #77867a;
+  --accent: #215b40;
+  --on-accent: #ffffff;
+  --tint: #e5efe6;
+  --danger: #94362e;
+  --on-danger: #ffffff;
+  --ring: #27734e;
+  --overlay: rgb(12 23 17 / 0.46);
+  --elevation-popup: 0 4px 16px rgb(12 30 18 / 0.12);
+  --elevation-dialog: 0 16px 56px rgb(12 30 18 / 0.17);
+  --font-ui: 'Geist Variable', 'Segoe UI', sans-serif;
+  --type-meta: 0.8125rem;
+  --type-label: 0.875rem;
+  --type-body: 1rem;
+  --type-section: 1.25rem;
+  --type-page: clamp(1.875rem, 3vw, 2.5rem);
+  --type-display: clamp(3rem, 5.8vw, 4.75rem);
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --radius-control: 0.45rem;
+  --radius-panel: 0.75rem;
+  --radius-overlay: 0.875rem;
+  --motion-control: 140ms;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #111914;
+  --surface: #18231c;
+  --subtle: #202d24;
+  --ink: #ecf1eb;
+  --muted: #b2c0b5;
+  --line: #3a493e;
+  --control-line: #78897b;
+  --accent: #abe0b3;
+  --on-accent: #102d1c;
+  --tint: #283d2e;
+  --danger: #ffb8ae;
+  --on-danger: #421811;
+  --ring: #a9e6b8;
+  --overlay: rgb(4 9 6 / 0.65);
+  --elevation-popup: 0 4px 16px rgb(0 0 0 / 0.35);
+  --elevation-dialog: 0 16px 56px rgb(0 0 0 / 0.4);
+}
