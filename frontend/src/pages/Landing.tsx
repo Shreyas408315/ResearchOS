@@ -39,13 +39,13 @@ export default function Landing() {
                 <h1>Start with a question.<br /> <em>Follow the thread.</em></h1>
               </div>
               <div className="signature-hero-aside">
-                <p>Turn a question into an investigation. Keep the context you’ll need when you return.</p>
+                <p>Give each research question a project, with the context you’ll need when you return.</p>
                 <div className="research-actions">
                   <Link className="btn primary" to={workspace}>
                     {workspaceLabel} <ArrowRight size={17} aria-hidden="true" />
                   </Link>
                   <a className="signature-explore" href="#instrument">
-                    Follow the investigation <ArrowDown size={16} aria-hidden="true" />
+                    Follow the story <ArrowDown size={16} aria-hidden="true" />
                   </a>
                 </div>
               </div>

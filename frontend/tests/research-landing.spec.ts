@@ -64,6 +64,7 @@ test('the constellation follows page scroll and exposes equivalent keyboard cont
   await expect(chapter.getByRole('button', { name: 'Previous stage' })).toBeDisabled()
   await expect(chapter.getByRole('heading', { name: 'A question takes shape.' })).toBeVisible()
   const canvas = viewport.locator('canvas')
+  const specimen = await canvas.elementHandle()
   const initialModel = await canvas.screenshot()
   await chapter.getByRole('button', { name: 'Next stage' }).press('Enter')
   await expect(chapter).toHaveAttribute('data-stage', 'Project')
@@ -80,7 +81,9 @@ test('the constellation follows page scroll and exposes equivalent keyboard cont
   await chapter.getByRole('button', { name: 'Rotate model right' }).press('Enter')
   await expect.poll(async () => (await canvas.screenshot()).equals(beforeRotate)).toBe(false)
   await goToStage(page, 4)
+  expect(await specimen?.evaluate((element) => element === document.querySelector('.constellation-viewport canvas'))).toBe(true)
   await expect(chapter.getByRole('heading', { name: 'Pick up where you left off.' })).toBeVisible()
+  await expect(chapter.getByRole('link', { name: 'Open the sample workspace' })).toHaveAttribute('href', '#product')
   await expect(chapter.getByRole('button', { name: 'Next stage' })).toBeDisabled()
   await chapter.getByRole('link', { name: 'Inspect the map' }).click()
   await expect(page).toHaveURL(/#features$/)
@@ -145,7 +148,7 @@ test('the sample workspace works through the menu, search, filters, tabs, and re
     const { x, y, width, height } = link.getBoundingClientRect()
     return document.elementFromPoint(x + width / 2, y + height / 2) === link
   })).toBe(true)
-  await page.getByRole('link', { name: 'Follow the investigation' }).click()
+  await page.getByRole('link', { name: 'Follow the story' }).click()
   await expect(page).toHaveURL(/#instrument$/)
   const mobile = page.getByRole('button', { name: 'Open site navigation' })
   if (await mobile.isVisible()) {
@@ -261,8 +264,12 @@ test('capture the public story and product at the six release viewports', async 
       expect(await capture.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       const size = viewport.width + 'x' + viewport.height
       await capture.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      if (phone) {
+        await expect(capture.locator('.constellation-viewport canvas')).toBeInViewport({ ratio: 0.55 })
+        await expect(capture.locator('.signature-editorial').getByRole('link', { name: 'Create workspace' })).toBeInViewport()
+      }
       await capture.screenshot({ path: path.join(dir, size + '.png') })
-      for (const index of viewport.width === 1440 ? [0, 1, 2, 3, 4] : [2]) {
+      for (const index of viewport.width === 1440 || phone ? [0, 1, 2, 3, 4] : [2]) {
         await goToStage(capture, index)
         await capture.waitForTimeout(420)
         await capture.screenshot({ path: path.join(dir, size + '-' + stages[index].toLowerCase() + '.png') })

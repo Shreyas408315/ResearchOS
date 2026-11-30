@@ -63,6 +63,7 @@ export function ProjectForm({
             data-initial-focus
             aria-describedby={hint}
             aria-invalid={!!errors.name}
+            required
             maxLength={160}
             autoComplete="off"
             readOnly={busy}

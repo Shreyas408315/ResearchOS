@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Laptop, LogOut, Moon, Sun } from 'lucide-react'
 import { useSession } from '../lib/session'
-import { setTheme, useThemePreference } from '../lib/theme'
+import { setTheme, useActiveTheme, useThemePreference } from '../lib/theme'
 import { formatDate } from '../components/UI'
 import { Button } from '../components/ui/button'
 import { PageTitle } from '../components/WorkspaceUI'
@@ -16,6 +16,7 @@ const themes = [
 export default function Profile() {
   const user = useSession().user!
   const preference = useThemePreference()
+  const active = useActiveTheme()
   const themeGroup = useId()
   const { logout, busy } = useLogout()
 
@@ -31,7 +32,6 @@ export default function Profile() {
         <div className="settings-stack">
           <section id="account-profile" className="panel profile">
             <h2>Profile</h2>
-            <p>These account details are read-only.</p>
             <dl>
               <div>
                 <dt>Full name</dt>
@@ -69,6 +69,7 @@ export default function Profile() {
                 </label>
               ))}
             </fieldset>
+            {preference === 'system' && <p className="theme-system-status">Your device is using {active} mode.</p>}
           </section>
           <section id="account-session" className="panel profile session-panel">
             <div>

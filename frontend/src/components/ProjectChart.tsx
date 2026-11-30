@@ -16,8 +16,8 @@ export default function ProjectChart({ days }: { days: ProjectDay[] }) {
           .map((d) => d.day.toLocaleDateString() + ', ' + d.count + ' projects')
           .join('. ')}
       >
-        {days.map(({ day, count }) => (
-          <div className="plot-col" key={day.toDateString()}>
+        {days.map(({ day, count }, index) => (
+          <div className="plot-col" key={day.toDateString()} data-today={index === days.length - 1 || undefined}>
             <div
               className="plot-track"
               title={day.toLocaleDateString() + ' · ' + count + ' projects'}

@@ -5,6 +5,8 @@ import { api, useSession } from './session'
 const listKey = (owner: string) => ['projects', owner] as const
 const detailKey = (owner: string, id: string) => ['project', owner, id] as const
 
+export const isProjectId = (id: string) => /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)
+
 export function useProjects() {
   const owner = useSession().user!.id
   return useQuery({ queryKey: listKey(owner), queryFn: () => api<Project[]>('/projects') })

@@ -30,8 +30,8 @@ export function useSignatureEntry() {
   useEffect(() => {
     if (!active) return
     let alive = true
-    const deadline = window.setTimeout(() => finish(), 1250)
-    const firstLook = new Promise<void>((resolve) => window.setTimeout(resolve, reduced ? 0 : 650))
+    const deadline = window.setTimeout(() => finish(), 900)
+    const firstLook = new Promise<void>((resolve) => window.setTimeout(resolve, reduced ? 0 : 400))
     void Promise.allSettled([document.fonts.load('500 1rem "Geist Variable"'), firstLook]).then(
       () => {
         if (alive) finish()
@@ -66,8 +66,8 @@ export function SignatureEntry({
         <motion.div
           className="signature-entry field-theme"
           initial={false}
-          exit={{ opacity: 0, y: reduced ? 0 : -12, pointerEvents: 'none' }}
-          transition={{ duration: reduced ? 0 : 0.29, ease: 'easeOut' }}
+          exit={{ opacity: 0, y: reduced ? 0 : -6, pointerEvents: 'none' }}
+          transition={{ duration: reduced ? 0 : 0.17, ease: 'easeOut' }}
         >
           <div className="entry-center">
             <div className="entry-optics" aria-hidden="true">

@@ -7,18 +7,16 @@ import { ProjectMenu } from '../components/ProjectRows'
 import { RetryButton, WorkspaceSkeleton, WorkspaceState } from '../components/WorkspaceUI'
 import { formatDate } from '../components/UI'
 import { ApiError } from '../lib/api'
-import { useProject } from '../lib/projects'
+import { isProjectId, useProject } from '../lib/projects'
 import { useSession } from '../lib/session'
 import { rememberWorkspace } from '../lib/recentWorkspace'
-
-const validProjectId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
 export default function ProjectDetail() {
   const { projectId = '' } = useParams()
   const { state } = useLocation()
   const navigate = useNavigate()
   const owner = useSession().user!.id
-  const valid = validProjectId.test(projectId)
+  const valid = isProjectId(projectId)
   const query = useProject(projectId, valid)
   const { open, dialog } = useProjectActions(() => navigate('/projects', { replace: true, state }))
   const project = query.data
@@ -60,7 +58,7 @@ export default function ProjectDetail() {
   const edit = () => open({ kind: 'edit', project })
   return (
     <article className="project-document">
-      <header className="project-masthead">
+      <header className="project-masthead research-cover field-theme">
         <div>
           <p className="project-kind">
             <Folder size={17} aria-hidden="true" /> Investigation
@@ -68,7 +66,7 @@ export default function ProjectDetail() {
           <h1>{project.name}</h1>
         </div>
         <div className="actions">
-          <Button variant="outline" onClick={edit}>
+          <Button variant="outline" className="project-edit" onClick={edit}>
             <Pencil size={16} aria-hidden="true" /> Edit project
           </Button>
           <ProjectMenu project={project} open={open} deleteOnly />

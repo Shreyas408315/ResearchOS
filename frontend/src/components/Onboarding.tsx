@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, Check, Folder } from 'lucide-react'
+import { ArrowRight, Check, Folder, ScanSearch } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api } from '../lib/session'
@@ -52,7 +52,8 @@ export function Onboarding({
   }
   return (
     <section className="onboarding" aria-labelledby="onboarding-title">
-      <div className="onboarding-rail">
+      <div className="onboarding-rail research-cover field-theme">
+        <p className="workspace-kicker">Workspace setup</p>
         <ol aria-label="Workspace setup progress">
           {steps.map((label, i) => (
             <li key={label} aria-current={i === index ? 'step' : undefined}>
@@ -66,12 +67,18 @@ export function Onboarding({
       </div>
       <div className="onboarding-content">
         <p className="step-caption">
-          Workspace setup · Step {index + 1} of {steps.length}
+          Step {index + 1} of {steps.length}
         </p>
         <h1 id="onboarding-title" ref={heading} tabIndex={-1}>
           {copy[step].title}
         </h1>
         <p>{copy[step].description}</p>
+        {step === 'welcome' && (
+          <div className="onboarding-value">
+            <span className="project-symbol"><ScanSearch size={18} aria-hidden="true" /></span>
+            <p>Start with a research question. You’ll be able to find the project by name or by what you wrote about it.</p>
+          </div>
+        )}
         {step === 'concept' && (
           <div className="onboarding-example">
             <span className="project-symbol">
@@ -114,6 +121,9 @@ export function Onboarding({
               <Button variant="outline" onClick={() => change('project')}>
                 Go to project setup
               </Button>
+            )}
+            {step === 'concept' && (
+              <Button variant="outline" onClick={() => change('welcome')}>Back</Button>
             )}
           </div>
         )}

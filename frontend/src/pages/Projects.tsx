@@ -51,7 +51,7 @@ export default function Projects() {
       {query.isPending ? (
         <WorkspaceSkeleton label="Loading projects…" />
       ) : (
-        <section className="panel library-panel" aria-label="Project library">
+        <section className="library-panel" aria-label="Project library">
           {query.isError ? (
             <WorkspaceState
               title="Couldn’t load projects"
@@ -60,12 +60,14 @@ export default function Projects() {
               action={<RetryButton retry={() => void query.refetch()} />}
             />
           ) : projects.length === 0 ? (
-            <WorkspaceState
-              title="Your library is ready"
-              message="Create a project to keep a research question and its context together."
-              icon={<FolderOpen size={21} />}
-              action={create}
-            />
+            <div className="library-empty">
+              <WorkspaceState
+                title="Your library is ready"
+                message="Create a project to keep a research question and its context together."
+                icon={<FolderOpen size={21} />}
+                action={create}
+              />
+            </div>
           ) : (
             <>
               <div className="library-toolbar">
@@ -78,7 +80,7 @@ export default function Projects() {
                       value={days}
                       onChange={(event) => setView({ days: Number(event.target.value) })}
                     >
-                      <option value={0}>Any time</option>
+                      <option value={0}>Updated anytime</option>
                       <option value={7}>Last 7 days</option>
                       <option value={30}>Last 30 days</option>
                     </select>
@@ -118,7 +120,7 @@ export default function Projects() {
               {visible.length ? (
                 <>
                   <div className="library-columns" aria-hidden="true">
-                    <span>Investigation</span>
+                    <span>Project</span>
                     <span>Last updated</span>
                   </div>
                   <ProjectRows projects={visible} label="Projects" open={open} libraryView={view} />

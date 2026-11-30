@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight, ArrowUpRight, Eye, EyeOff, Folder } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CheckCircle2, Eye, EyeOff, Folder } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '../components/ui/button'
 import { Brand, Field, ThemeToggle } from '../components/UI'
@@ -106,7 +106,10 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
               : 'Log in to pick up your research where you left off.'}
           </p>
           {location.state?.registeredEmail && (
-            <output className="notice">Account created. Log in to open your workspace.</output>
+            <output className="notice auth-feedback">
+              <CheckCircle2 size={18} aria-hidden="true" />
+              <span>Account created. Log in to open your workspace.</span>
+            </output>
           )}
           <form
             noValidate
@@ -129,13 +132,12 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
                     })
                   } else {
                     await signIn(values.email, values.password)
-                    toast.success('You’re logged in.')
+                    toast.success('You’re logged in.', { duration: 2400 })
                     navigate(next, { replace: true })
                   }
                 } catch (error) {
                   if (registerMode && error instanceof ApiError && error.status === 409) {
-                    setFieldError('email', { message: error.message })
-                    document.querySelector<HTMLInputElement>('input[name="email"]')?.focus()
+                    setFieldError('email', { message: error.message }, { shouldFocus: true })
                   } else {
                     setError((error as Error).message)
                   }
@@ -164,6 +166,7 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
                         id={id}
                         type={secret && shown[secret] ? 'text' : type}
                         autoComplete={auto}
+                        required
                         spellCheck={false}
                         autoCapitalize={name === 'full_name' ? 'words' : 'none'}
                         aria-invalid={!!errors[name]}
@@ -180,7 +183,7 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
                           className="icon-btn"
                           aria-controls={id}
                           aria-label={(shown[secret] ? 'Hide ' : 'Show ') + label.toLowerCase()}
-                          onClick={() => setShown({ ...shown, [secret]: !shown[secret] })}
+                          onClick={() => setShown((current) => ({ ...current, [secret]: !current[secret] }))}
                         >
                           {shown[secret] ? (
                             <EyeOff aria-hidden="true" />
@@ -219,7 +222,7 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
             </Link>
           </p>
         </div>
-        <aside className="auth-context field-theme">
+        <aside className="auth-context research-cover field-theme">
           <div>
             <p className="auth-context-label">Research workspace</p>
             <h2>{registerMode ? 'Start with one question.' : 'Return to your investigations.'}</h2>

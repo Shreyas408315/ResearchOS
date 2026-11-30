@@ -65,6 +65,7 @@ test('register, resume setup, manage projects, and restore the session', async (
   page.on('pageerror', (e) => pageErrors.push(e.message))
   await page.goto('/register')
   await expect(page.getByRole('heading', { name: 'Create your workspace' })).toBeVisible()
+  expect(await page.evaluate(() => performance.getEntriesByType('resource').some(({ name }) => /\/assets\/(three-|ConstellationScene-)/.test(name)))).toBe(false)
   await accessible(page)
   await page.getByLabel('Email address').fill(email)
   await page.getByRole('link', { name: 'Log in' }).click()
@@ -128,6 +129,7 @@ test('register, resume setup, manage projects, and restore the session', async (
   await page.getByLabel('Sort projects').selectOption('name')
   await page.getByRole('link', { name: 'Spectral catalog', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Spectral catalog' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByText('Spectral catalog')).toHaveAttribute('aria-current', 'page')
   await page
     .getByRole('navigation', { name: 'Breadcrumb' })
     .getByRole('link', { name: 'Project library' })

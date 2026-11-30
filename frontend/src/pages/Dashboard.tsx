@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Folder, Plus, ScanSearch } from 'lucide-react'
 import { Button } from '../components/ui/button'
@@ -17,6 +17,7 @@ import { readOnboarding, saveOnboarding } from '../lib/onboarding'
 import { projectOverview } from '../lib/projectOverview'
 import { readRecentWorkspace } from '../lib/recentWorkspace'
 import { formatDate } from '../components/UI'
+import { sampleInvestigation } from '../features/workspace-preview/samples'
 
 function greeting() {
   const hour = new Date().getHours()
@@ -31,6 +32,7 @@ export default function Dashboard() {
   const { open, dialog } = useProjectActions()
   const [step, setStep] = useState(() => readOnboarding(user.id))
   const [lastOpened] = useState(() => readRecentWorkspace(user.id))
+  const summary = useMemo(() => (query.data ? projectOverview(query.data) : undefined), [query.data])
   const hasProjects = Boolean(query.data?.length)
   useEffect(() => {
     if (hasProjects && step !== 'complete') {
@@ -43,21 +45,17 @@ export default function Dashboard() {
     return <Onboarding owner={user.id} step={step} setStep={setStep} />
   }
 
+  const opened = query.data?.find((project) => project.id === lastOpened)
+  const resume = opened ?? summary?.recent[0]
   const create = (
-    <Button data-create-project onClick={() => open({ kind: 'create' })}>
+    <Button variant={resume ? 'outline' : 'default'} data-create-project onClick={() => open({ kind: 'create' })}>
       <Plus size={18} aria-hidden="true" /> Create project
     </Button>
   )
-  const summary = query.data ? projectOverview(query.data) : undefined
-  const opened = query.data?.find((project) => project.id === lastOpened)
-  const resume = opened ?? summary?.recent[0]
   return (
     <>
       <PageTitle
         title={greeting() + ', ' + user.full_name.trim().split(/\s+/)[0]}
-        description={
-          resume ? 'Return to an investigation or see what was saved recently.' : undefined
-        }
         actions={resume || !query.isSuccess ? create : undefined}
       />
       {query.isPending ? (
@@ -72,18 +70,25 @@ export default function Dashboard() {
           />
         </section>
       ) : !resume || !summary ? (
-        <section className="panel dashboard-empty">
-          <WorkspaceState
-            title="Start with a question"
-            icon={<ScanSearch size={23} />}
-            message="Keep an investigation’s question, context, and next step together in a project."
-            action={create}
-          />
-        </section>
+        <div className="dashboard-columns">
+          <section className="dashboard-resume dashboard-empty research-cover field-theme" aria-labelledby="first-question">
+            <span className="resume-icon"><ScanSearch size={23} aria-hidden="true" /></span>
+            <div>
+              <h2 id="first-question">Start with a question</h2>
+              <p>Save your first investigation with a name and the context you’ll need to return to it.</p>
+            </div>
+            <div className="resume-footer">{create}</div>
+          </section>
+          <aside className="dashboard-overview dashboard-example" aria-label="Example investigation">
+            <h2>Example investigation</h2>
+            <p className="dashboard-example-name">{sampleInvestigation.name}</p>
+            <p>{sampleInvestigation.question}</p>
+          </aside>
+        </div>
       ) : (
         <div className="dashboard-columns">
-          <section className="dashboard-resume" aria-labelledby="resume-heading">
-            <h2 id="resume-heading">Continue your research</h2>
+          <section className="dashboard-resume research-cover field-theme" aria-labelledby="resume-heading">
+            <h2 className="workspace-kicker" id="resume-heading">Continue your research</h2>
             <div className="resume-project">
               <span className="resume-icon">
                 <Folder size={22} aria-hidden="true" />
@@ -105,6 +110,24 @@ export default function Dashboard() {
               <time dateTime={resume.updated_at}>Saved {formatDate(resume.updated_at)}</time>
             </div>
           </section>
+          <section className="dashboard-journal" aria-labelledby="activity-title">
+            <h2 id="activity-title">Research activity</h2>
+            <p>Latest saved change for each recent project.</p>
+            <ul className="research-activity">
+              {summary.recent.map((project) => (
+                <li key={project.id}>
+                  <span className="activity-dot" aria-hidden="true" />
+                  <Link to={'/projects/' + project.id}>{project.name}</Link>
+                  <p>
+                    {Date.parse(project.created_at) === Date.parse(project.updated_at)
+                      ? 'Created'
+                      : 'Updated'}{' '}
+                    <time dateTime={project.updated_at}>{formatDate(project.updated_at)}</time>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
           <aside className="dashboard-overview" aria-labelledby="overview-heading">
             <h2 id="overview-heading">Workspace overview</h2>
             <p className="project-total">
@@ -115,28 +138,6 @@ export default function Dashboard() {
               View projects <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </aside>
-          <section className="dashboard-journal">
-            <div className="panel-head">
-              <h2>Research activity</h2>
-            </div>
-            <p>Latest saved change for each recent project.</p>
-            <ul className="research-activity">
-              {summary.recent.map((project) => (
-                <li key={project.id}>
-                  <span className="activity-dot" aria-hidden="true" />
-                  <div>
-                    <Link to={'/projects/' + project.id}>{project.name}</Link>
-                    <p>
-                      {Date.parse(project.created_at) === Date.parse(project.updated_at)
-                        ? 'Created'
-                        : 'Updated'}{' '}
-                      <time dateTime={project.updated_at}>{formatDate(project.updated_at)}</time>
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
         </div>
       )}
       {dialog}

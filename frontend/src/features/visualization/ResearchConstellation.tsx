@@ -1,29 +1,17 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowLeft, ArrowRight, RotateCcw, RotateCw } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, RotateCcw, RotateCw } from 'lucide-react'
 import { useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react'
 import { ConstellationProjection } from './ConstellationProjection'
 import { lastStage, stages, type SceneColors } from './constellation'
+import { SceneBoundary } from './SceneBoundary'
 
 const ConstellationScene = lazy(() => import('./ConstellationScene'))
 const stickyTop = 70
 const stickyViewport = '(min-height: 690px)'
 
-class SceneBoundary extends Component<{ children: ReactNode; onFailure: () => void }, { failed: boolean }> {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  componentDidCatch() {
-    this.props.onFailure()
-  }
-  render() {
-    return this.state.failed ? null : this.props.children
-  }
-}
-
 export function ResearchConstellation() {
   const track = useRef<HTMLElement>(null)
-  const viewport = useRef<HTMLDivElement>(null)
+  const viewport = useRef<HTMLElement>(null)
   const [canPin, setCanPin] = useState(() => matchMedia(stickyViewport).matches)
   const reduced = useReducedMotion() === true
   const pinned = canPin && !reduced
@@ -34,9 +22,14 @@ export function ResearchConstellation() {
   const [stage, setStage] = useState(0)
   const story = useMotionValue(0)
   const yaw = useMotionValue(0)
+  const running = useMotionValue(false)
+  const reduceMotion = useMotionValue(reduced)
   const { scrollYProgress } = useScroll({ target: track, offset: ['start 70px', 'end end'] })
   const ready = useCallback(() => setMode('ready'), [])
   const failed = useCallback(() => setMode('projection'), [])
+
+  useEffect(() => { running.set(visible) }, [running, visible])
+  useEffect(() => { reduceMotion.set(reduced) }, [reduceMotion, reduced])
 
   const syncScroll = (progress: number) => {
     if (!pinned) return
@@ -57,12 +50,10 @@ export function ResearchConstellation() {
 
   useEffect(() => {
     if (!near || !viewport.current) return
-    const probe = document.createElement('canvas').getContext('webgl2')
-    if (!probe) {
+    if (!('WebGL2RenderingContext' in window)) {
       failed()
       return
     }
-    probe.getExtension('WEBGL_lose_context')?.loseContext()
     const style = getComputedStyle(viewport.current)
     setColors({
       plate: style.getPropertyValue('--field-material').trim(),
@@ -78,7 +69,7 @@ export function ResearchConstellation() {
     if (pinned && track.current) {
       const bounds = track.current.getBoundingClientRect()
       const start = scrollY + bounds.top - stickyTop
-      const length = bounds.height - innerHeight + stickyTop
+      const length = bounds.height - document.documentElement.clientHeight + stickyTop
       window.scrollTo({ top: start + length * next / lastStage, behavior: 'smooth' })
     } else {
       story.set(next)
@@ -95,34 +86,36 @@ export function ResearchConstellation() {
     <section id="instrument" className="constellation-chapter" ref={track} data-pinned={pinned}
       data-stage={active.name} aria-labelledby="constellation-title">
       <div className="research-bound constellation-sticky">
-        <div className="constellation-copy">
-          <p className="research-kicker" id="constellation-title">The ResearchOS Research Constellation</p>
-          <div className="constellation-narrative" aria-live="polite" aria-atomic="true">
+        <figure className="constellation-viewport" ref={viewport} data-renderer={mode}>
+          <figcaption className="research-kicker" id="constellation-title">Research Constellation</figcaption>
+          <div className="constellation-image" aria-hidden="true">
+            {mode !== 'ready' && <ConstellationProjection stage={stage} />}
+            {colors && mode !== 'projection' && (
+              <SceneBoundary onFailure={failed}>
+                <Suspense fallback={null}>
+                  <div className="constellation-canvas" data-ready={mode === 'ready'}>
+                    <ConstellationScene
+                      progress={story} yaw={yaw} colors={colors} running={running}
+                      reduced={reduceMotion} onReady={ready} onFailure={failed}
+                    />
+                  </div>
+                </Suspense>
+              </SceneBoundary>
+            )}
+          </div>
+          {active.name === 'Return' ? (
+            <a className="constellation-evidence chapter-link" href="#product">
+              Open the sample workspace <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          ) : <p className="constellation-evidence">{active.evidence}</p>}
+          {mode === 'projection' && <p className="constellation-renderer">2D projection</p>}
+        </figure>
+        <div className="constellation-copy" aria-live="polite" aria-atomic="true">
+          <div>
             <p className="constellation-index">Stage {stage + 1} of {stages.length} <span>·</span> {active.name}</p>
             <h2>{active.title}</h2>
-            <p className={stage === 0 ? 'constellation-question' : undefined}>{active.description}</p>
           </div>
-        </div>
-        <div className="constellation-viewport" ref={viewport} data-renderer={mode}>
-          {mode !== 'ready' && <ConstellationProjection stage={stage} />}
-          {colors && mode !== 'projection' && (
-            <SceneBoundary onFailure={failed}>
-              <Suspense fallback={null}>
-                <div className="constellation-canvas" data-ready={mode === 'ready'} aria-hidden="true">
-                  <ConstellationScene progress={story} yaw={yaw} colors={colors} visible={visible} reduced={reduced} onReady={ready} onFailure={failed} />
-                </div>
-              </Suspense>
-            </SceneBoundary>
-          )}
-          <p className="constellation-evidence">{active.evidence}</p>
-          {mode === 'projection' && <p className="constellation-renderer">2D projection</p>}
-          {mode === 'ready' && (
-            <fieldset className="constellation-camera">
-              <legend className="sr-only">Model view</legend>
-              <button type="button" className="icon-btn" onClick={() => rotate(-0.28)} aria-label="Rotate model left"><RotateCcw size={17} aria-hidden="true" /></button>
-              <button type="button" className="icon-btn" onClick={() => rotate(0.28)} aria-label="Rotate model right"><RotateCw size={17} aria-hidden="true" /></button>
-            </fieldset>
-          )}
+          <p className={stage === 0 ? 'constellation-question' : undefined}>{active.description}</p>
         </div>
         <div className="constellation-controls">
           <fieldset className="constellation-stages">
@@ -144,6 +137,13 @@ export function ResearchConstellation() {
               <ArrowRight size={17} aria-hidden="true" />
             </button>
             <a href="#features" className="chapter-link">Inspect the map <ArrowDown size={15} aria-hidden="true" /></a>
+            {mode === 'ready' && (
+              <fieldset className="constellation-camera">
+                <legend className="sr-only">Model view</legend>
+                <button type="button" className="icon-btn" onClick={() => rotate(-0.28)} aria-label="Rotate model left"><RotateCcw size={17} aria-hidden="true" /></button>
+                <button type="button" className="icon-btn" onClick={() => rotate(0.28)} aria-label="Rotate model right"><RotateCw size={17} aria-hidden="true" /></button>
+              </fieldset>
+            )}
           </div>
         </div>
       </div>

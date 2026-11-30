@@ -29,7 +29,6 @@ export const stages = [
     name: 'Return',
     title: 'Pick up where you left off.',
     description: 'The dashboard gives you a way back to the last project you opened, with its name and description ready to read.',
-    evidence: 'Continue your research',
   },
 ] as const
 

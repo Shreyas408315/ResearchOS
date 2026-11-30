@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Navigate, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import {
   ChevronDown,
   ChevronRight,
@@ -12,6 +12,7 @@ import {
 import { Brand, ThemeToggle, Dialog } from './UI'
 import { restore, useSession } from '../lib/session'
 import { useLogout } from '../lib/useLogout'
+import { isProjectId, useProject } from '../lib/projects'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,6 +34,15 @@ function WorkspaceShell({ fullName, email }: { fullName: string; email: string }
   const close = () => setDrawerPath(undefined)
   const navigate = useNavigate()
   const { logout, busy } = useLogout()
+  const projectRoute = useMatch('/projects/:projectId')
+  const projectId = projectRoute?.params.projectId ?? ''
+  const project = useProject(projectId, isProjectId(projectId))
+  useEffect(() => {
+    const narrow = matchMedia('(max-width: 720px)')
+    const closeWide = () => { if (!narrow.matches) setDrawerPath(undefined) }
+    narrow.addEventListener('change', closeWide)
+    return () => narrow.removeEventListener('change', closeWide)
+  }, [])
   const initials = fullName
     .trim()
     .split(/\s+/)
@@ -40,7 +50,7 @@ function WorkspaceShell({ fullName, email }: { fullName: string; email: string }
     .map((part) => Array.from(part)[0])
     .join('')
     .toUpperCase()
-  const projectDetail = pathname.startsWith('/projects/')
+  const projectName = project.isSuccess ? project.data?.name : undefined
   const current =
     pathname === '/profile'
       ? 'Account settings'
@@ -64,9 +74,7 @@ function WorkspaceShell({ fullName, email }: { fullName: string; email: string }
         <p className="sidebar-caption">Workspace</p>
         {navigation}
         <div className="sidebar-foot">
-          <span className="avatar" aria-hidden="true">
-            {initials}
-          </span>
+          <span className="avatar" aria-hidden="true">{initials}</span>
           <div>
             <strong>{fullName}</strong>
             <small>Personal workspace</small>
@@ -98,13 +106,13 @@ function WorkspaceShell({ fullName, email }: { fullName: string; email: string }
             <Menu aria-hidden="true" />
           </button>
           <nav className="workspace-breadcrumb" aria-label="Breadcrumb">
-            {projectDetail ? (
+            {projectRoute ? (
               <>
                 <Link to="/projects" state={state}>
                   Project library
                 </Link>
                 <ChevronRight size={15} aria-hidden="true" />
-                <span aria-current="page">Project workspace</span>
+                <span aria-current="page" title={projectName}>{projectName ?? 'Project workspace'}</span>
               </>
             ) : (
               <span aria-current="page">{current}</span>
