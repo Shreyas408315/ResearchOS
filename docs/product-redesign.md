@@ -31,3 +31,15 @@ The reference galleries provided examples of spacing, density, and the balance o
 ## Responsive review
 
 The review uses six viewports from 360 × 800 to 1920 × 1080, including light and dark sessions. Playwright covers registration, setup, creation, library return, editing, deletion, settings, logout, login, deep links, two-account isolation, network recovery, and the interactive public visualizations. The review refined the first-viewport instrument sizing, moved project context onto a reading surface, and corrected clipped graph node hit areas reported by axe on mobile. The isolated test stack uses its own PostgreSQL database and generated accounts.
+
+## Field journal
+
+The public journey opens with the coastal sediment atlas, then reveals the sample workspace, relationship map, and mathematical instrument. The WebGL scene loads when a visitor approaches the instrument. The homepage question prompt carries the question to an editable project form through registration or login. It travels in browser history state, stays out of the URL, and is sent to the projects API only when the user saves. Account creation attempts to sign the user in using the existing login endpoint. If the attempt fails, the login screen keeps the email and project draft.
+
+The coastal image used on the homepage and account pages is an illustration for the sample study. It was created with the built-in image generation tool and saved as [coastal-field-study.webp](../frontend/public/coastal-field-study.webp).
+
+### Image prompt
+
+```text
+Photorealistic-natural editorial landscape photograph for a high-end research notebook website. Horizontal cinematic crop 3:2. Elevated aerial drone view from offshore along the rugged northern Atlantic coast at dawn, large muted sea-green Atlantic swells and fine thin white foam curving toward slate-gray layered rocky cliffs, moss-covered forest-green headlands on the right, successive misty headlands receding into a soft pale sage fog on the upper left. The shoreline forms a strong diagonal from lower right to upper middle, subtle parchment sky. Slight analog documentary grain, authentic texture, rich deep forest-green shadows and pale desaturated mint sea, thoughtfully composed, atmospheric but legible, full-bleed single photograph. No buildings, no people, no text, no labels, no charts, no graphics, no borders, no watermarks. The main coast subject should remain identifiable in a square crop.
+```

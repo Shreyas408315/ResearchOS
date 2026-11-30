@@ -10,6 +10,7 @@ import { Brand, Field, ThemeToggle } from '../components/UI'
 import { ApiError, request } from '../lib/api'
 import { signIn, useSession } from '../lib/session'
 import { sampleInvestigation } from '../features/workspace-preview/samples'
+import { readQuestion } from '../lib/projectQuestion'
 
 function authSchema(registerMode: boolean) {
   return z
@@ -40,7 +41,7 @@ type FormField = {
   auto: string
 }
 
-const safeDestination = /^\/(dashboard|profile|projects(?:\/[0-9a-f-]{36})?)$/i
+const safeDestination = /^\/(dashboard|profile|projects(?:\/(?:new|[0-9a-f-]{36}))?)$/i
 
 export default function Auth({ registerMode = false }: { registerMode?: boolean }) {
   const navigate = useNavigate()
@@ -55,6 +56,7 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
       ? location.state.from
       : '/dashboard'
   const carriedEmail = location.state?.registeredEmail ?? location.state?.emailDraft
+  const question = next === '/projects/new' ? readQuestion(location.state?.question) : ''
   const {
     register,
     control,
@@ -68,7 +70,7 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
     },
   })
   const emailDraft = useWatch({ control, name: 'email' })
-  if (user) return <Navigate to={next} replace />
+  if (user) return <Navigate to={next} state={question ? { question } : undefined} replace />
   const fields: FormField[] = [
     ...(registerMode
       ? [{ name: 'full_name' as const, label: 'Full name', type: 'text', auto: 'name' }]
@@ -101,9 +103,11 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
         <div className="auth-card">
           <h1>{registerMode ? 'Create your workspace' : 'Welcome back'}</h1>
           <p>
-            {registerMode
-              ? 'Set up an account for your research projects.'
-              : 'Log in to pick up your research where you left off.'}
+            {question
+              ? 'Your question will be waiting in the project draft.'
+              : registerMode
+                ? 'Set up an account for your research projects.'
+                : 'Log in to pick up your research where you left off.'}
           </p>
           {location.state?.registeredEmail && (
             <output className="notice">Account created. Log in to open your workspace.</output>
@@ -123,14 +127,18 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
                       email: values.email,
                       password: values.password,
                     })
-                    navigate('/login', {
-                      replace: true,
-                      state: { registeredEmail: values.email, from: next },
-                    })
+                    try {
+                      await signIn(values.email, values.password)
+                      toast.success('Your workspace is ready.')
+                    } catch {
+                      navigate('/login', {
+                        replace: true,
+                        state: { registeredEmail: values.email, from: next, question },
+                      })
+                    }
                   } else {
                     await signIn(values.email, values.password)
                     toast.success('You’re logged in.')
-                    navigate(next, { replace: true })
                   }
                 } catch (error) {
                   if (registerMode && error instanceof ApiError && error.status === 409) {
@@ -214,12 +222,22 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
           </form>
           <p className="auth-switch">
             {registerMode ? 'Already have an account?' : 'New to ResearchOS?'}{' '}
-            <Link state={{ from: next, emailDraft }} to={registerMode ? '/login' : '/register'}>
+            <Link
+              state={{ from: next, emailDraft, question }}
+              to={registerMode ? '/login' : '/register'}
+            >
               {registerMode ? 'Log in' : 'Create an account'}
             </Link>
           </p>
         </div>
-        <aside className="auth-context field-theme">
+        <aside className="auth-context field-theme auth-field-study">
+          <img
+            className="auth-field-image"
+            src="/coastal-field-study.webp"
+            alt=""
+            width="1440"
+            height="960"
+          />
           <div>
             <p className="auth-context-label">Research workspace</p>
             <h2>{registerMode ? 'Start with one question.' : 'Return to your investigations.'}</h2>

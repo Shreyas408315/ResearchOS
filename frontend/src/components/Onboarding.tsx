@@ -2,10 +2,8 @@ import { useRef, useState } from 'react'
 import { ArrowRight, Check, Folder } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { api } from '../lib/session'
-import { useProjectCache } from '../lib/projects'
+import { useCreateProject } from '../lib/projects'
 import { saveOnboarding, type OnboardingStep } from '../lib/onboarding'
-import type { Project } from '../lib/api'
 import { Button } from './ui/button'
 import { ProjectForm } from './ProjectForm'
 import { sampleInvestigation } from '../features/workspace-preview/samples'
@@ -38,7 +36,7 @@ export function Onboarding({
   setStep: (step: OnboardingStep) => void
 }) {
   const navigate = useNavigate()
-  const cache = useProjectCache()
+  const create = useCreateProject()
   const heading = useRef<HTMLHeadingElement>(null)
   const [busy, setBusy] = useState(false)
   const index = step === 'welcome' ? 0 : step === 'concept' ? 1 : 2
@@ -97,9 +95,7 @@ export function Onboarding({
               </Button>
             }
             submit={async (values) => {
-              const project = await api<Project>('/projects', 'POST', values)
-              await cache(project.id, project)
-              saveOnboarding(owner, 'complete')
+              const project = await create(values)
               toast.success('Your first project is ready.')
               navigate('/projects/' + project.id, { replace: true })
             }}
