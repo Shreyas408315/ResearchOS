@@ -84,16 +84,11 @@ html[data-signature-entry='pending'] {
   }
 }
 
-.signature-hero {
-  background: var(--page);
-}
 .signature-editorial {
-  min-height: 267px;
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(290px, 0.75fr);
   align-items: center;
   gap: var(--space-8);
-  padding-block: clamp(2.2rem, 4vw, 3.6rem);
 }
 .signature-editorial h1 {
   color: var(--ink);
@@ -109,8 +104,6 @@ html[data-signature-entry='pending'] {
 }
 .signature-hero-aside {
   justify-self: end;
-  border-left: 1px solid var(--line);
-  padding-inline-start: clamp(1rem, 3vw, 2.25rem);
 }
 .signature-hero-aside > p {
   max-width: 36ch;
@@ -134,110 +127,14 @@ html[data-signature-entry='pending'] {
   text-underline-offset: 4px;
 }
 
-.signature-field {
-  position: relative;
-  border-block: 1px solid var(--field-divider);
-  isolation: isolate;
-  overflow: clip;
-}
-.signature-field::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    90deg,
-    transparent 0 19.95%,
-    var(--field-divider) 20% 20.06%
-  );
-  opacity: 0.31;
-}
-.signature-field-layout {
-  display: grid;
-  grid-template-columns: minmax(185px, 0.29fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(1.5rem, 5vw, 5rem);
-  padding-block: 1.65rem 2rem;
-}
-.field-aside {
-  align-self: center;
-  padding-bottom: 1.55rem;
-}
-.field-aside .research-kicker {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.field-aside .research-kicker > span,
-.map-marker {
-  display: inline-block;
-  flex-shrink: 0;
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--accent);
-  border-radius: 50%;
-}
-.field-aside h2 {
-  margin: var(--space-4) 0 var(--space-3);
-}
-.field-aside > p:not(.research-kicker) {
-  max-width: 30ch;
-  font-size: var(--type-label);
-}
-
-.field-key {
-  color: var(--muted);
-  font-size: var(--type-meta);
-  margin-top: var(--space-5);
-}
-.field-key > div {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  border-top: 1px solid var(--line);
-  padding-block: var(--space-2);
-}
-.field-key dt {
-  color: var(--accent);
-  font-weight: 650;
-}
-
-.signature-map {
-  padding-block: clamp(4rem, 7vw, 6.5rem);
-}
 .map-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.8fr) minmax(245px, 1fr);
 }
 .map-plot {
   min-width: 0;
-  min-height: 433px;
   position: relative;
-  border-radius: var(--radius-panel) 0 0 var(--radius-panel);
-  background: radial-gradient(circle at 50% 48%, var(--field-volume-glow), var(--field-bg) 81%);
   overflow: clip;
-}
-.map-plot::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(var(--field-control) 1px, transparent 1px);
-  background-size: 20px 20px;
-  opacity: 0.24;
-  mask-image: radial-gradient(ellipse at center, black 16%, transparent 95%);
-}
-.map-legend {
-  position: absolute;
-  top: 14px;
-  left: 17px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: var(--type-meta);
-  z-index: 1;
 }
 .map-edges {
   position: absolute;
@@ -316,14 +213,7 @@ html[data-signature-entry='pending'] {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-start;
-  border: 1px solid var(--line);
-  border-left: 0;
-  border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
-  background: var(--surface);
-  padding: clamp(1.2rem, 3vw, 2rem);
 }
-.map-detail-icon,
 .demo-detail-icon {
   display: inline-grid;
   place-items: center;
@@ -344,60 +234,10 @@ html[data-signature-entry='pending'] {
 .map-detail p {
   color: var(--muted);
 }
-.map-detail dl {
-  margin-top: var(--space-4);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
-.map-detail dt,
 .signature-detail dt {
   font-size: var(--type-meta);
   font-weight: 610;
   color: var(--ink);
-}
-.map-detail dd {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--type-label);
-}
-.map-related {
-  margin-top: var(--space-4);
-}
-.map-related p {
-  font-size: var(--type-meta);
-  font-weight: 590;
-  margin-bottom: 5px;
-}
-.map-related > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.map-related button {
-  border: 1px solid var(--control-line);
-  border-radius: var(--radius-control);
-  min-height: 29px;
-  font-size: var(--type-meta);
-  padding: 2px 7px;
-  color: var(--ink);
-}
-.map-related button:hover {
-  background: var(--tint);
-  color: var(--accent);
-}
-.map-detail .chapter-link {
-  margin-top: var(--space-5);
-}
-.map-caption {
-  font-size: var(--type-meta);
-  color: var(--muted);
-  margin-top: var(--space-3);
-}
-
-.signature-product {
-  background: var(--subtle);
-  border-block: 1px solid var(--line);
-  padding-block: clamp(3.8rem, 7vw, 6.5rem);
 }
 .signature-demo {
   border: 1px solid var(--line);
@@ -491,14 +331,16 @@ html[data-signature-entry='pending'] {
 .demo-filters .search {
   flex: 1 1 142px;
   min-width: 0;
+  min-height: 2.65rem;
   padding-block: 0.36rem;
 }
 .demo-filters .search input {
   width: 100%;
   font-size: var(--type-label);
 }
-.demo-filters select {
-  font-size: var(--type-label);
+.demo-filters .filter-control select {
+  min-height: 2.55rem;
+  padding-inline-start: 0.7rem;
 }
 .signature-rows,
 .signature-recents ul {
@@ -535,15 +377,13 @@ html[data-signature-entry='pending'] {
   flex: 1;
   min-width: 0;
 }
-.row-label strong,
-.row-label small {
+.row-label strong {
   display: block;
 }
 .row-label strong {
   font-weight: 610;
   overflow-wrap: anywhere;
 }
-.row-label small,
 .signature-rows time,
 .signature-recents time {
   color: var(--muted);
@@ -556,9 +396,6 @@ html[data-signature-entry='pending'] {
 .signature-detail {
   border-left: 1px solid var(--line);
   background: var(--page);
-}
-.signature-detail .research-kicker {
-  margin-top: 0.9rem;
 }
 .signature-detail h3 {
   margin: 0.28rem 0 1rem;
@@ -655,46 +492,12 @@ html[data-signature-entry='pending'] {
   text-decoration: underline;
 }
 
-.closing-sample {
-  max-width: 27rem;
-  margin: 0;
-  border-left: 1px solid var(--control-line);
-  padding-left: clamp(1rem, 3vw, 2rem);
-}
-.closing-sample figcaption {
-  font-size: var(--type-label);
-  color: var(--accent);
-}
-.closing-sample blockquote {
-  margin: var(--space-2) 0 var(--space-3);
-  font-size: clamp(1.15rem, 2.1vw, 1.55rem);
-  line-height: 1.25;
-}
-.closing-sample button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 36px;
-  font-size: var(--type-label);
-  color: var(--accent);
-}
-.closing-sample button:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 @media (max-width: 900px) {
   .signature-editorial {
     grid-template-columns: minmax(0, 1.07fr) minmax(0, 0.93fr);
     align-items: center;
     padding-block: 2.6rem 2rem;
     gap: var(--space-5);
-  }
-  .signature-field-layout {
-    gap: 1.3rem;
-  }
-  .map-plot {
-    min-height: 415px;
   }
   .map-layout {
     grid-template-columns: minmax(0, 1.5fr) minmax(225px, 1fr);
@@ -718,41 +521,9 @@ html[data-signature-entry='pending'] {
   }
   .signature-hero-aside {
     justify-self: start;
-    border-left: 0;
-    padding-inline-start: 0;
   }
   .signature-hero-aside .research-actions {
     margin-top: 0.8rem;
-  }
-  .signature-field-layout {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1rem;
-    padding-block: 1rem 1.3rem;
-  }
-  .field-aside {
-    width: 100%;
-    padding: 0 0 0.7rem;
-    border-bottom: 1px solid var(--field-divider);
-  }
-  .field-aside h2 {
-    margin: 0.45rem 0 0.35rem;
-    font-size: clamp(1.55rem, 6vw, 2.1rem);
-  }
-  .field-aside h2 br {
-    display: none;
-  }
-  .field-key {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    margin-top: var(--space-2);
-  }
-  .field-key > div {
-    padding-block: 0;
-    border: 0;
-    gap: var(--space-1);
   }
   .closing-invitation {
     display: grid;
@@ -761,15 +532,6 @@ html[data-signature-entry='pending'] {
   .map-layout,
   .signature-library {
     grid-template-columns: 1fr;
-  }
-  .map-plot {
-    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
-    min-height: 370px;
-  }
-  .map-detail {
-    border-left: 1px solid var(--line);
-    border-top: 0;
-    border-radius: 0 0 var(--radius-panel) var(--radius-panel);
   }
   .signature-detail {
     border-left: 0;

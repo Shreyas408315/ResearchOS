@@ -4,6 +4,7 @@ import { Tabs } from '@base-ui/react/tabs'
 import {
   ArrowUpRight,
   CalendarDays,
+  ChevronDown,
   Folder,
   FolderOpen,
   Folders,
@@ -22,30 +23,24 @@ const sampleContent = [
   {
     id: 'canopy',
     name: 'Canopy temperature study',
-    area: 'Fieldwork',
     created: 3,
     updated: 1,
-    question: 'How much does tree cover cool a pedestrian route?',
     description:
       'Compare readings across shaded and exposed plots. Record sensor placement and revisit the results after peak afternoon heating.',
   },
   {
     id: 'citations',
     name: 'Citation networks',
-    area: 'Literature',
     created: 1,
     updated: 1,
-    question: 'Which papers link separate lines of inquiry?',
     description:
       'Review the references in a reading list. Record the papers that appear across disciplines and identify connections to follow up.',
   },
   {
     id: 'imaging',
     name: 'Microscopy methods',
-    area: 'Literature',
-    created: 1,
-    updated: 1,
-    question: 'Which imaging methods resolve boundaries most consistently?',
+    created: 14,
+    updated: 12,
     description:
       'Summarize the sample preparation and settings used in published fluorescence imaging workflows.',
   },
@@ -66,7 +61,7 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
   const [projects] = useState(createSamples)
   const [tab, setTab] = useState('projects')
   const [search, setSearch] = useState('')
-  const [area, setArea] = useState('All projects')
+  const [updatedWithin, setUpdatedWithin] = useState(0)
   const [selected, setSelected] = useState<string>(projects[0].id)
   const reduced = useReducedMotion()
   const projectTab = useRef<HTMLButtonElement>(null)
@@ -75,8 +70,8 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
   const term = search.trim().toLowerCase()
   const filtered = projects.filter(
     (item) =>
-      (area === 'All projects' || area === item.area) &&
-      (item.name + ' ' + item.description + ' ' + item.question).toLowerCase().includes(term),
+      (!updatedWithin || item.updated <= updatedWithin) &&
+      (item.name + ' ' + item.description).toLowerCase().includes(term),
   )
   const project = filtered.find((item) => item.id === selected) || filtered[0]
   function showProjects() {
@@ -86,7 +81,7 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
 
   function open(id: string) {
     setSearch('')
-    setArea('All projects')
+    setUpdatedWithin(0)
     setSelected(id)
     showProjects()
   }
@@ -94,16 +89,16 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
   return (
     <section id="product" className="signature-product">
       <div className="research-bound">
-        <div className="chapter-heading">
+        <div className="chapter-heading field-theme">
           <div>
-            <p className="research-kicker">Inside the workspace</p>
+            <p className="research-kicker">Sample workspace</p>
             <h2 id="sample-workspace-title" tabIndex={-1}>
               Open an investigation.
             </h2>
           </div>
           <p>
-            Try the sample library, then switch to Overview to see how recent work comes back into
-            view.
+            The coastal atlas is already open. Search the library or switch to Overview to revisit
+            recent projects.
           </p>
         </div>
         <Tabs.Root value={tab} onValueChange={setTab} className="demo-shell signature-demo">
@@ -139,15 +134,18 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
               </div>
               <div className="demo-filters">
                 <ProjectSearch value={search} onChange={setSearch} />
-                <select
-                  aria-label="Filter sample projects"
-                  value={area}
-                  onChange={(event) => setArea(event.target.value)}
-                >
-                  {['All projects', 'Fieldwork', 'Literature'].map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
+                <label className="filter-control">
+                  <select
+                    aria-label="Filter sample projects"
+                    value={updatedWithin}
+                    onChange={(event) => setUpdatedWithin(Number(event.target.value))}
+                  >
+                    <option value={0}>Any time</option>
+                    <option value={7}>Last 7 days</option>
+                    <option value={30}>Last 30 days</option>
+                  </select>
+                  <ChevronDown size={14} aria-hidden="true" />
+                </label>
               </div>
               {project ? (
                 <ul className="signature-rows">
@@ -169,7 +167,6 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
                         </span>
                         <span className="row-label">
                           <strong>{item.name}</strong>
-                          <small>{item.area}</small>
                         </span>
                         <time dateTime={item.updated_at}>{formatDate(item.updated_at)}</time>
                       </button>
@@ -185,7 +182,7 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
                     size="sm"
                     onClick={() => {
                       setSearch('')
-                      setArea('All projects')
+                      setUpdatedWithin(0)
                     }}
                   >
                     Clear filters
@@ -204,13 +201,8 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
                   <span className="demo-detail-icon">
                     <FolderOpen size={23} aria-hidden="true" />
                   </span>
-                  <p className="research-kicker">{project.area}</p>
                   <h3>{project.name}</h3>
                   <dl>
-                    <div>
-                      <dt>Research question</dt>
-                      <dd>{project.question}</dd>
-                    </div>
                     <div>
                       <dt>Project description</dt>
                       <dd>{project.description}</dd>
@@ -257,7 +249,7 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
             </div>
           </Tabs.Panel>
         </Tabs.Root>
-        <div className="demo-caption">
+        <div className="demo-caption field-theme">
           <Link to={signedIn ? '/dashboard' : '/register'}>
             {signedIn ? 'Open your workspace' : 'Create your own workspace'}{' '}
             <ArrowUpRight size={15} aria-hidden="true" />
