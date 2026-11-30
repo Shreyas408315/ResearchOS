@@ -36,6 +36,15 @@
   --radius-panel: 0.75rem;
   --radius-overlay: 0.875rem;
   --motion-control: 140ms;
+  --motion-enter: 180ms;
+  --motion-ease: cubic-bezier(0.2, 0.65, 0.3, 1);
+  --layer-navigation: 12;
+  --layer-backdrop: 40;
+  --layer-dialog: 41;
+  --layer-bootstrap: 120;
+  --control-height: 2.75rem;
+  --focus-width: 3px;
+  --focus-offset: 3px;
   --field-bg: #0d1914;
   --field-panel: #14231b;
   --field-subtle: #1a3024;
@@ -92,4 +101,18 @@
 }
 .field-theme .btn.secondary:hover {
   background: var(--subtle);
+}
+
+:root,
+.field-theme {
+  --canvas: var(--page);
+  --surface-raised: var(--surface);
+  --surface-subtle: var(--subtle);
+  --text-primary: var(--ink);
+  --text-secondary: var(--muted);
+  --action-primary: var(--accent);
+  --action-secondary: var(--surface);
+  --status-positive: var(--accent);
+  --status-positive-surface: var(--tint);
+  --status-danger: var(--danger);
 }

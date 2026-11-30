@@ -23,7 +23,7 @@ export function ResearchStory() {
       <div className="chapter-heading">
         <div>
           <p className="research-kicker">Research map</p>
-          <h2 id="map-title">One project, connected to the way you work.</h2>
+          <h2 id="map-title">See what travels with a project.</h2>
         </div>
         <p>Inspect the coastal atlas to see what is saved and how you’ll find it again.</p>
       </div>

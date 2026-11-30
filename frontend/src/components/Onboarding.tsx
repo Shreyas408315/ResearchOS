@@ -41,6 +41,7 @@ export function Onboarding({
   const cache = useProjectCache()
   const heading = useRef<HTMLHeadingElement>(null)
   const [busy, setBusy] = useState(false)
+  const [useExample, setUseExample] = useState(false)
   const index = step === 'welcome' ? 0 : step === 'concept' ? 1 : 2
   const change = (next: OnboardingStep) => {
     saveOnboarding(owner, next)
@@ -87,11 +88,16 @@ export function Onboarding({
             <div>
               <strong>{sampleInvestigation.name}</strong>
               <p>{sampleInvestigation.question}</p>
+              <button type="button" className="text-button" onClick={() => {
+                setUseExample(true)
+                change('project')
+              }}>Try this example</button>
             </div>
           </div>
         )}
         {step === 'project' ? (
           <ProjectForm
+            initial={useExample ? { name: sampleInvestigation.name, description: sampleInvestigation.description } : undefined}
             pendingChanged={setBusy}
             cancel={
               <Button
@@ -113,7 +119,10 @@ export function Onboarding({
           />
         ) : (
           <div className="actions onboarding-actions">
-            <Button onClick={() => change(step === 'welcome' ? 'concept' : 'project')}>
+            <Button onClick={() => {
+              setUseExample(false)
+              change(step === 'welcome' ? 'concept' : 'project')
+            }}>
               {step === 'welcome' ? 'Continue' : 'Start a project'}{' '}
               <ArrowRight size={16} aria-hidden="true" />
             </Button>

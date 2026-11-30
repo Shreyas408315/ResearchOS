@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ChevronDown, FolderOpen, ListFilter, Plus } from 'lucide-react'
+import { ChevronDown, FolderOpen, ListFilter, Plus, X } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { ProjectSearch } from '../components/ProjectSearch'
 import { ProjectRows } from '../components/ProjectRows'
@@ -25,7 +25,8 @@ export default function Projects() {
   const term = search.trim().toLocaleLowerCase()
   const projects = query.data ?? []
   const cutoff = new Date()
-  cutoff.setDate(cutoff.getDate() - days)
+  cutoff.setHours(0, 0, 0, 0)
+  cutoff.setDate(cutoff.getDate() - days + 1)
   const visible = projects
     .filter(
       (project) =>
@@ -46,10 +47,11 @@ export default function Projects() {
     <>
       <PageTitle
         title="Project library"
+        description="Find an investigation by name or by what you wrote about it."
         actions={projects.length || !query.isSuccess ? create : undefined}
       />
       {query.isPending ? (
-        <WorkspaceSkeleton label="Loading projects…" />
+        <WorkspaceSkeleton label="Loading projects…" layout="library" />
       ) : (
         <section className="library-panel" aria-label="Project library">
           {query.isError ? (
@@ -107,6 +109,18 @@ export default function Projects() {
                   {term || days ? visible.length + ' of ' : ''}
                   {projects.length} {projects.length === 1 ? 'project' : 'projects'}
                 </output>
+                {term && (
+                  <button className="filter-chip" type="button" aria-label={'Remove search: ' + search.trim()}
+                    onClick={() => setView({ search: '' })}>
+                    <span>“{search.trim()}”</span><X size={15} aria-hidden="true" />
+                  </button>
+                )}
+                {days > 0 && (
+                  <button className="filter-chip" type="button" aria-label={'Remove last ' + days + ' days filter'}
+                    onClick={() => setView({ days: 0 })}>
+                    <span>Last {days} days</span><X size={15} aria-hidden="true" />
+                  </button>
+                )}
                 {visible.length > 0 && (term || days) ? (
                   <button
                     className="text-button"

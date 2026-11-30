@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from './ui/dropdown-menu'
 import { Skeleton } from './ui/skeleton'
+import { ProjectFinder } from './ProjectFinder'
 
 const links = [
   { path: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
@@ -119,6 +120,7 @@ function WorkspaceShell({ fullName, email }: { fullName: string; email: string }
             )}
           </nav>
           <div className="nav-tools">
+            <ProjectFinder />
             <ThemeToggle />
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -158,13 +160,13 @@ export default function Shell() {
   const { pathname } = useLocation()
   if (status === 'loading')
     return (
-      <main id="main" className="center-state">
+      <main id="main" className="center-state" tabIndex={-1} data-route-loading>
         <Skeleton className="skeleton-heading" /> <output>Opening your workspace…</output>
       </main>
     )
   if (status === 'error')
     return (
-      <main id="main" className="center-state">
+      <main id="main" className="center-state" tabIndex={-1}>
         <h1>Connection unavailable</h1>
         <p>Check your connection and try opening the workspace again.</p>
         <button

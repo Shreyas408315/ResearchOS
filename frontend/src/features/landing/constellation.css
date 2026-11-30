@@ -32,11 +32,39 @@ html:has(.signature-landing) .skip {
 
 .signature-editorial {
   min-height: 0;
-  padding-block: clamp(1.9rem, 3.7vw, 3.25rem) var(--space-5);
+  padding-block: clamp(2rem, 4.2vw, 4rem) var(--space-5);
 }
 
 .signature-editorial h1 {
-  font-size: clamp(2.75rem, 4.7vw, 4.5rem);
+  font-size: var(--type-display);
+}
+
+@media (min-width: 871px) {
+  .signature-landing .signature-editorial {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    text-align: center;
+  }
+
+  .signature-editorial .signature-hero-aside {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6);
+  }
+
+  .signature-editorial .signature-hero-aside > p {
+    text-align: left;
+  }
+
+  .signature-editorial .signature-hero-aside .research-actions {
+    margin-top: 0;
+  }
+
+  .constellation-image {
+    translate: 0 -3.5svh;
+  }
 }
 
 .signature-hero-aside .research-actions {
@@ -309,7 +337,9 @@ a.constellation-evidence {
 }
 
 .signature-map .chapter-heading {
-  margin-bottom: 0.65rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
 .map-layout {

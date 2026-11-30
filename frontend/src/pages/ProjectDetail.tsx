@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Folder, Pencil } from 'lucide-react'
+import { ArrowLeft, Folder, Pencil } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { useProjectActions } from '../components/ProjectActions'
 import { ProjectMenu } from '../components/ProjectRows'
@@ -27,7 +27,7 @@ export default function ProjectDetail() {
     }
   }, [owner, project, query.isError])
 
-  if (valid && query.isPending) return <WorkspaceSkeleton label="Opening project…" />
+  if (valid && query.isPending) return <WorkspaceSkeleton label="Opening project…" layout="project" />
   const missing =
     !valid || project === null || (query.error instanceof ApiError && query.error.status === 404)
   if (missing || !project || query.isError) {
@@ -58,7 +58,7 @@ export default function ProjectDetail() {
   const edit = () => open({ kind: 'edit', project })
   return (
     <article className="project-document">
-      <header className="project-masthead research-cover field-theme">
+      <header className="project-masthead">
         <div>
           <p className="project-kind">
             <Folder size={17} aria-hidden="true" /> Investigation
@@ -107,6 +107,9 @@ export default function ProjectDetail() {
           </dl>
         </aside>
       </div>
+      <Link className="arrow-link project-return" to="/projects" state={state}>
+        <ArrowLeft size={16} aria-hidden="true" /> Back to project library
+      </Link>
       {dialog}
     </article>
   )

@@ -41,10 +41,16 @@ function App() {
     document.title = title + ' · ResearchOS'
     if (pathname !== '/' || !window.location.hash) window.scrollTo(0, 0)
     if (navigation !== 'POP') {
-      const frame = requestAnimationFrame(() =>
-        document.getElementById('main')?.focus({ preventScroll: true }),
-      )
-      return () => cancelAnimationFrame(frame)
+      const focusPage = () => {
+        const main = document.querySelector<HTMLElement>('main#main:not([data-route-loading])')
+        if (!main) return
+        observer.disconnect()
+        if (!main.contains(document.activeElement)) main.focus({ preventScroll: true })
+      }
+      const observer = new MutationObserver(focusPage)
+      observer.observe(document.getElementById('root')!, { childList: true, subtree: true })
+      const frame = requestAnimationFrame(focusPage)
+      return () => { cancelAnimationFrame(frame); observer.disconnect() }
     }
   }, [pathname, navigation])
   return (
@@ -54,7 +60,7 @@ function App() {
       </a>
       <Suspense
         fallback={
-          <main className="center-state" id="main">
+          <main className="center-state" id="main" data-route-loading tabIndex={-1}>
             <output>Opening page…</output>
           </main>
         }

@@ -59,15 +59,23 @@ export function RetryButton({ retry }: { retry: () => void }) {
   )
 }
 
-export function WorkspaceSkeleton({ label }: { label: string }) {
+export function WorkspaceSkeleton({ label, layout }: { label: string; layout: 'dashboard' | 'library' | 'project' }) {
   return (
-    <div className="work-skeleton">
+    <div className="work-skeleton" data-layout={layout}>
       <output className="sr-only">{label}</output>
-      <Skeleton className="skeleton-heading" />
-      <div className="panel skeleton-list" aria-hidden="true">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} />
-        ))}
+      <div className="skeleton-layout" aria-hidden="true">
+        {layout === 'library' ? (
+          <>
+            <Skeleton className="skeleton-toolbar" />
+            <div className="skeleton-list">{[0, 1, 2].map((i) => <Skeleton key={i} />)}</div>
+          </>
+        ) : (
+          <>
+            <div className="skeleton-brief"><Skeleton /><Skeleton /><Skeleton /></div>
+            <div className="skeleton-meta"><Skeleton /><Skeleton /></div>
+            {layout === 'dashboard' && <div className="skeleton-list"><Skeleton /><Skeleton /></div>}
+          </>
+        )}
       </div>
     </div>
   )

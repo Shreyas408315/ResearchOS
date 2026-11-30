@@ -75,6 +75,10 @@ test('capture the workspace at the release viewports', async ({ page, request })
     page.getByRole('link', { name: 'Open project Coastal sediment atlas' }),
   ).toBeVisible()
   await capture('08-dashboard')
+  await page.getByRole('button', { name: 'Find a project' }).click()
+  await page.getByRole('dialog', { name: 'Find a project' }).getByRole('link', { name: /Coastal sediment atlas/ }).waitFor()
+  await capture('08a-project-finder')
+  await page.keyboard.press('Escape')
   await page.getByRole('link', { name: 'View projects', exact: true }).click()
   const project = page
     .getByRole('region', { name: 'Project library' })

@@ -32,6 +32,7 @@ export default function Profile() {
         <div className="settings-stack">
           <section id="account-profile" className="panel profile">
             <h2>Profile</h2>
+            <p>Your registration details are read-only.</p>
             <dl>
               <div>
                 <dt>Full name</dt>

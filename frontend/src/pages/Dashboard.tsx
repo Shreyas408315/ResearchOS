@@ -59,7 +59,7 @@ export default function Dashboard() {
         actions={resume || !query.isSuccess ? create : undefined}
       />
       {query.isPending ? (
-        <WorkspaceSkeleton label="Loading dashboard…" />
+        <WorkspaceSkeleton label="Loading dashboard…" layout="dashboard" />
       ) : query.isError ? (
         <section className="panel">
           <WorkspaceState
@@ -111,7 +111,12 @@ export default function Dashboard() {
             </div>
           </section>
           <section className="dashboard-journal" aria-labelledby="activity-title">
-            <h2 id="activity-title">Research activity</h2>
+            <div className="journal-heading">
+              <h2 id="activity-title">Research activity</h2>
+              <Link className="arrow-link" to="/projects">
+                View projects <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
             <p>Latest saved change for each recent project.</p>
             <ul className="research-activity">
               {summary.recent.map((project) => (
@@ -134,9 +139,6 @@ export default function Dashboard() {
               <strong>{summary.total}</strong> {summary.total === 1 ? 'project' : 'projects'}
             </p>
             <ProjectChart days={summary.days} />
-            <Link className="arrow-link" to="/projects">
-              View projects <ArrowRight size={15} aria-hidden="true" />
-            </Link>
           </aside>
         </div>
       )}

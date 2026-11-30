@@ -40,8 +40,8 @@ a {
   text-decoration: none;
 }
 :focus-visible {
-  outline: 3px solid var(--ring);
-  outline-offset: 3px;
+  outline: var(--focus-width) solid var(--ring);
+  outline-offset: var(--focus-offset);
 }
 h1,
 h2,
@@ -470,7 +470,7 @@ time {
   position: fixed;
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
-  z-index: 21;
+  z-index: var(--layer-dialog);
   overflow: auto;
   box-shadow: var(--elevation-dialog);
   width: min(30rem, calc(100% - 2rem));
@@ -486,7 +486,7 @@ time {
   position: fixed;
   inset: 0;
   background: var(--overlay);
-  z-index: 20;
+  z-index: var(--layer-backdrop);
 }
 .dialog .actions {
   margin-top: 1.3rem;

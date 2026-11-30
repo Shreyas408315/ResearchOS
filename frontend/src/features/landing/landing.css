@@ -12,7 +12,7 @@
 .research-nav {
   position: sticky;
   top: 0;
-  z-index: 12;
+  z-index: var(--layer-navigation);
   border-bottom: 1px solid var(--line);
   background: var(--page);
 }

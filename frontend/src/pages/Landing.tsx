@@ -39,7 +39,7 @@ export default function Landing() {
                 <h1>Start with a question.<br /> <em>Follow the thread.</em></h1>
               </div>
               <div className="signature-hero-aside">
-                <p>Give each research question a project, with the context you’ll need when you return.</p>
+                <p>Save a research question, keep its context, and find your way back to the work.</p>
                 <div className="research-actions">
                   <Link className="btn primary" to={workspace}>
                     {workspaceLabel} <ArrowRight size={17} aria-hidden="true" />

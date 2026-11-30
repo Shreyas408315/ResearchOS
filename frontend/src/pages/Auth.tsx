@@ -102,7 +102,7 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
           <h1>{registerMode ? 'Create your workspace' : 'Welcome back'}</h1>
           <p>
             {registerMode
-              ? 'Set up an account for your research projects.'
+              ? 'Create an account to save your first investigation.'
               : 'Log in to pick up your research where you left off.'}
           </p>
           {location.state?.registeredEmail && (
@@ -112,6 +112,7 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
             </output>
           )}
           <form
+            aria-busy={busy}
             noValidate
             onSubmit={handleSubmit(
               async (values) => {
