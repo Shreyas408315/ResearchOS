@@ -69,3 +69,27 @@
   --elevation-popup: 0 4px 16px rgb(0 0 0 / 0.35);
   --elevation-dialog: 0 16px 56px rgb(0 0 0 / 0.4);
 }
+
+.field-theme {
+  color-scheme: dark;
+  --page: var(--field-bg);
+  --surface: var(--field-panel);
+  --subtle: var(--field-subtle);
+  --ink: var(--field-text);
+  --muted: var(--field-muted);
+  --line: var(--field-divider);
+  --control-line: var(--field-control);
+  --accent: var(--field-accent);
+  --on-accent: var(--field-ink);
+  --ring: var(--field-accent);
+  --tint: var(--field-subtle);
+  background: var(--field-bg);
+  color: var(--field-text);
+}
+.field-theme .btn.secondary {
+  background: transparent;
+  border-color: var(--control-line);
+}
+.field-theme .btn.secondary:hover {
+  background: var(--subtle);
+}

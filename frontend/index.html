@@ -11,9 +11,10 @@
     <title>ResearchOS · Research workspace</title>
     <script>
       try {
-        document.documentElement.dataset.theme =
-          localStorage.getItem('researchos-theme') ||
-          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        const theme = localStorage.getItem('researchos-theme')
+        document.documentElement.dataset.theme = theme === 'light' || theme === 'dark'
+          ? theme
+          : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
       } catch {}
       try {
         if (

@@ -1,117 +1,103 @@
+import { useRef, useState } from 'react'
 import { Button } from './ui/button'
-import { useForm } from 'react-hook-form'
-import { useMutation } from '@tanstack/react-query'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
-import { Dialog, Field } from './UI'
+import { Dialog } from './UI'
+import { ProjectForm } from './ProjectForm'
 import { api } from '../lib/session'
-import type { Project, ProjectInput } from '../lib/api'
+import type { Project } from '../lib/api'
 
 export type ProjectAction = { kind: 'create' } | { kind: 'edit' | 'delete'; project: Project }
-const schema = z.object({
-  name: z.string().trim().min(1, 'Enter a project name.').max(160),
-  description: z.string().trim().max(4000),
-})
 
 export function ProjectDialog({
   action,
   close,
   saved,
+  returnFocus,
 }: {
   action: ProjectAction
   close: () => void
-  saved: () => void
+  saved: (project: Project | undefined) => Promise<void>
+  returnFocus?: HTMLElement | null
 }) {
-  const existing = 'project' in action ? action.project : undefined
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<ProjectInput>({
-    resolver: zodResolver(schema),
-    defaultValues: { name: existing?.name || '', description: existing?.description || '' },
-  })
-  const mutation = useMutation({
-    mutationFn: (values?: ProjectInput) => {
-      if (action.kind === 'create') return api('/projects', 'POST', values)
-      return api(
-        '/projects/' + action.project.id,
-        action.kind === 'edit' ? 'PATCH' : 'DELETE',
-        values,
-      )
-    },
-    onSuccess: saved,
-  })
-  const removing = action.kind === 'delete'
-  const title = removing ? 'Delete project' : existing ? 'Edit project' : 'Create project'
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const locked = useRef(false)
+  const title =
+    action.kind === 'delete'
+      ? 'Delete project'
+      : action.kind === 'edit'
+        ? 'Edit project'
+        : 'Create project'
+  const description =
+    action.kind === 'delete'
+      ? '“' + action.project.name + '” will be permanently removed from your workspace.'
+      : action.kind === 'edit'
+        ? 'Update the name or context for this investigation.'
+        : 'Give your investigation a name you’ll recognize later.'
+  const cancel = (
+    <Button
+      data-initial-focus={action.kind === 'delete' || undefined}
+      variant="outline"
+      type="button"
+      disabled={busy}
+      onClick={close}
+    >
+      Cancel
+    </Button>
+  )
   return (
-    <Dialog title={title} close={close} busy={mutation.isPending}>
-      <form
-        noValidate
-        onSubmit={
-          removing
-            ? (e) => {
-                e.preventDefault()
-                mutation.mutate(undefined)
-              }
-            : handleSubmit((values) => mutation.mutate(values))
-        }
-      >
-        {removing ? (
-          <p>
-            Delete <strong>{existing?.name}</strong> from your workspace? This action is permanent.
-          </p>
-        ) : (
-          <>
-            <Field label="Project name" error={errors.name?.message}>
-              {(id, hint) => (
-                <input
-                  data-initial-focus
-                  id={id}
-                  aria-describedby={hint}
-                  aria-invalid={!!hint}
-                  maxLength={160}
-                  {...register('name')}
-                />
-              )}
-            </Field>
-            <Field label="Description (optional)" error={errors.description?.message}>
-              {(id, hint) => (
-                <textarea
-                  id={id}
-                  aria-describedby={hint}
-                  rows={4}
-                  maxLength={4000}
-                  {...register('description')}
-                />
-              )}
-            </Field>
-          </>
-        )}
-        {mutation.error && (
-          <p role="alert" className="error">
-            {mutation.error.message}
-          </p>
-        )}
-        <div className="actions justify-end">
-          <Button
-            data-initial-focus={removing || undefined}
-            variant="outline"
-            type="button"
-            disabled={mutation.isPending}
-            onClick={close}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            variant={removing ? 'destructive' : 'default'}
-            disabled={mutation.isPending}
-          >
-            {mutation.isPending ? 'Saving…' : existing && !removing ? 'Save changes' : title}
-          </Button>
-        </div>
-      </form>
+    <Dialog
+      title={title}
+      description={description}
+      close={close}
+      busy={busy}
+      returnFocus={returnFocus}
+    >
+      {action.kind === 'delete' ? (
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault()
+            if (locked.current) return
+            locked.current = true
+            setBusy(true)
+            setError('')
+            try {
+              await api('/projects/' + action.project.id, 'DELETE')
+              await saved(undefined)
+            } catch (error) {
+              setError((error as Error).message)
+            } finally {
+              locked.current = false
+              setBusy(false)
+            }
+          }}
+        >
+          {error && (
+            <p role="alert" className="error form-error">
+              {error}
+            </p>
+          )}
+          <div className="actions form-actions">
+            {cancel}
+            <Button type="submit" variant="destructive" disabled={busy}>
+              {busy ? 'Deleting project…' : title}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <ProjectForm
+          initial={action.kind === 'edit' ? action.project : undefined}
+          label={action.kind === 'edit' ? 'Save changes' : title}
+          cancel={cancel}
+          pendingChanged={setBusy}
+          submit={async (values) => {
+            const project =
+              action.kind === 'edit'
+                ? await api<Project>('/projects/' + action.project.id, 'PATCH', values)
+                : await api<Project>('/projects', 'POST', values)
+            await saved(project)
+          }}
+        />
+      )}
     </Dialog>
   )
 }

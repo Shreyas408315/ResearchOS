@@ -21,11 +21,13 @@ The implementation lives in [tokens.css](../frontend/src/tokens.css). Body text,
 ## Layout and interaction
 
 - Above 900px the workspace has a full sidebar. Between 721px and 900px it uses a narrower rail with text labels. At 720px and below, navigation opens from the top bar.
-- At narrow widths, search and filters wrap. Row menus preserve actions without squeezing project names. Project names and descriptions remain available in the editor.
+- At narrow widths, search and filters wrap. Project dates move below row descriptions, and row menus preserve actions without squeezing project names. The project workspace shows the full name and description.
 - A single query supplies counts, the seven-day creation chart and the recent-project list. Each chart bar represents projects created on one local calendar date.
 - Forms have persistent labels and errors associated with their inputs. Dialogs trap focus, close with Escape and return focus to the initiating interface. A pending mutation disables repeat submission.
 - Use shadcn/ui's Base UI component family for overlays and actions. Keep controls styled in local semantic tokens. Use keyboard-operable menus and status announcements for successful mutations.
 - Use loading skeletons for unresolved data, an empty state for a new library and a distinct state when filters exclude all results.
+- Reuse the deep green research surface for authentication context, the first-run progress rail, the dashboard’s resume panel, and project identity. Keep the research description and project records on neutral surfaces.
+- Store the user's appearance choice in the browser. System mode follows the device while explicit light and dark choices remain independent.
 
 ## References
 

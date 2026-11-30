@@ -52,13 +52,19 @@ export async function request<T>(
     throw new ApiError(0, 'Connection lost. Check your connection and try again.')
   }
   if (!response.ok) {
+    if (response.status >= 500) {
+      throw new ApiError(
+        response.status,
+        'The server could not complete your request. Please try again.',
+      )
+    }
     const body = await response.json().catch(() => ({}))
     const detail = body.detail
     const message =
       typeof detail === 'string'
         ? detail
         : Array.isArray(detail)
-          ? detail.map((e) => e.loc.slice(1).join('.') + ' — ' + e.msg).join(' ')
+          ? 'Some of the information was invalid. Check your entries and try again.'
           : 'The server could not complete your request. Please try again.'
     throw new ApiError(response.status, message)
   }

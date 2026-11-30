@@ -1,6 +1,10 @@
 import { randomUUID, randomBytes } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page, type APIRequestContext } from '@playwright/test'
+
+const testPassword = () => randomBytes(24).toString('hex')
+const testEmail = () => 'qa-' + randomUUID() + '@example.org'
+const greeting = /Good (morning|afternoon|evening), ResearchOS/
 
 async function accessible(page: Page) {
   const result = await new AxeBuilder({ page })
@@ -9,10 +13,26 @@ async function accessible(page: Page) {
   expect(
     result.violations.map((v) => ({
       rule: v.id,
-      nodes: v.nodes.map((n) => [n.target, n.failureSummary]),
+      nodes: v.nodes.map((n) => [n.target, n.html, n.failureSummary]),
     })),
   ).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+}
+
+async function seedAccount(request: APIRequestContext, email: string, password: string) {
+  expect(
+    (
+      await request.post('/api/v1/auth/register', {
+        data: { email, password, full_name: 'ResearchOS QA' },
+      })
+    ).status(),
+  ).toBe(201)
+}
+
+async function login(page: Page, email: string, password: string) {
+  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
 }
 
 test('landing, theme switch and protected dashboard', async ({ page }) => {
@@ -28,20 +48,17 @@ test('landing, theme switch and protected dashboard', async ({ page }) => {
   await accessible(page)
   await page.goto('/dashboard')
   await expect(page).toHaveURL(/\/login$/)
-  await page.setViewportSize({ width: 320, height: 680 })
-  await page.goto('/')
-  await expect(
-    page.locator('.signature-editorial').getByRole('link', { name: 'Create workspace' }),
-  ).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
-test('register, log in, restore session, manage a project, and log out', async ({
+test('register, resume setup, manage projects, and restore the session', async ({
   page,
   context,
+  browser,
+  request,
+  baseURL,
 }) => {
-  const email = 'qa-' + randomUUID() + '@example.org'
-  const password = randomBytes(24).toString('hex')
+  const email = testEmail()
+  const password = testPassword()
   const pageErrors: string[] = []
   page.on('pageerror', (e) => pageErrors.push(e.message))
   await page.goto('/register')
@@ -50,79 +67,187 @@ test('register, log in, restore session, manage a project, and log out', async (
   await page.getByLabel('Full name').fill('ResearchOS QA')
   await page.getByLabel('Email address').fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
-  await page.getByLabel('Confirm password').fill(password)
+  await page.getByLabel('Confirm password', { exact: true }).fill(password + 'x')
+  await page.getByRole('button', { name: 'Show password', exact: true }).click()
+  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text')
+  await page.getByRole('button', { name: 'Hide password', exact: true }).click()
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByText('Passwords must match.')).toBeVisible()
+  await expect(page.getByLabel('Email address')).toHaveValue(email)
+  await page.getByLabel('Confirm password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByRole('status')).toContainText('Account created')
+  await expect(page.getByLabel('Email address')).toHaveValue(email)
   await accessible(page)
-  await page.getByLabel('Email address').fill(email)
-  await page.getByLabel('Password', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page.getByRole('heading', { name: 'Welcome, ResearchOS' })).toBeVisible()
+  await login(page, email, password + 'wrong')
+  await expect(page.getByRole('alert')).toHaveText('Incorrect email or password.')
+  await expect(page.getByLabel('Email address')).toHaveValue(email)
+  await login(page, email, password)
+  await expect(page.getByRole('heading', { name: 'Welcome to ResearchOS' })).toBeVisible()
+  await accessible(page)
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'One question, one project' })).toBeFocused()
   await page.reload()
-  await expect(page.getByText('Your library is ready')).toBeVisible()
-  await accessible(page)
+  await expect(page.getByRole('heading', { name: 'One question, one project' })).toBeVisible()
+  await page.getByRole('button', { name: 'Start a project' }).click()
   await page.getByRole('button', { name: 'Create project' }).click()
+  await expect(page.getByText('Enter a project name.')).toBeVisible()
+  await page.getByLabel('Project name').fill('Spectral survey')
+  await page.getByLabel('Description (optional)').fill('Initial observations')
+  await page.getByRole('button', { name: 'Create project' }).click()
+  await expect(page.getByRole('heading', { name: 'Spectral survey' })).toBeVisible()
+  const projectURL = page.url()
+  await accessible(page)
+  await page.getByRole('button', { name: 'Edit project', exact: true }).click()
   const dialog = page.getByRole('dialog')
+  await expect(dialog).toHaveAccessibleDescription(
+    'Update the name or context for this investigation.',
+  )
+  await expect(dialog.getByLabel('Description (optional)')).toHaveValue('Initial observations')
+  await dialog.getByLabel('Project name').fill('Spectral catalog')
+  await dialog.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByRole('heading', { name: 'Spectral catalog' })).toBeVisible()
+  await page.goto('/dashboard')
+  await expect(page.getByRole('heading', { name: greeting })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open project Spectral catalog' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Research activity' })).toBeVisible()
+  await accessible(page)
+  await page.getByRole('link', { name: 'View projects', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Project library', exact: true })).toBeVisible()
+  await page.getByRole('searchbox').fill('unrelated')
+  await expect(page.getByText('No matching projects')).toBeVisible()
+  await page.getByRole('searchbox').fill('catalog')
+  await page.getByLabel('Filter by last update').selectOption('7')
+  await page.getByLabel('Sort projects').selectOption('name')
+  await expect(page.getByRole('link', { name: 'Spectral catalog', exact: true })).toBeVisible()
+  await accessible(page)
+
+  await page.getByRole('button', { name: 'Create project', exact: true }).click()
+  await expect(dialog).toBeVisible()
   await accessible(page)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Create project', exact: true })).toBeFocused()
   await page.keyboard.press('Enter')
-  await dialog.getByLabel('Project name').fill('Spectral survey')
-  await dialog.getByLabel('Description (optional)').fill('Initial observations')
+  await dialog.getByLabel('Project name').fill('Temporary study')
   await dialog.getByRole('button', { name: 'Create project' }).click()
-  await expect(page.getByText('Project created.', { exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Spectral survey', exact: true })).toBeVisible()
-  await page.getByRole('link', { name: 'View projects', exact: true }).click()
-  await page.getByRole('button', { name: 'Actions for Spectral survey' }).focus()
+  await expect(page.getByRole('heading', { name: 'Temporary study' })).toBeVisible()
+  await page.goto('/projects')
+  const trigger = page.getByRole('button', { name: 'Actions for Temporary study' })
+  await trigger.focus()
   await page.keyboard.press('ArrowDown')
-  await page.getByRole('menuitem', { name: 'Edit project' }).press('Enter')
-  await dialog.getByLabel('Project name').fill('Spectral catalog')
-  await dialog.getByRole('button', { name: 'Save changes' }).click()
-  await page.getByRole('searchbox').fill('unrelated')
-  await expect(page.getByText('No matching projects')).toBeVisible()
-  await page.getByRole('searchbox').fill('catalog')
-  await expect(page.getByRole('button', { name: 'Spectral catalog', exact: true })).toBeVisible()
-  await accessible(page)
-  await page.getByLabel('Filter by last update').selectOption('7')
-  await expect(page.getByRole('button', { name: 'Spectral catalog', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Actions for Spectral catalog' }).click()
-  await expect(page.getByRole('menuitem', { name: 'Delete project' })).toBeVisible()
-  await accessible(page)
-  await page.getByRole('menuitem', { name: 'Delete project' }).click()
+  await page.getByRole('menuitem', { name: 'Delete project' }).press('Enter')
+  await expect(dialog).toHaveAccessibleDescription(/Temporary study/)
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
   await accessible(page)
-  await dialog.getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.getByRole('button', { name: 'Spectral catalog', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Actions for Spectral catalog' }).click()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await trigger.click()
   await page.getByRole('menuitem', { name: 'Delete project' }).click()
   await dialog.getByRole('button', { name: 'Delete project' }).click()
-  await page.getByLabel('Filter by last update').selectOption('0')
-  await page.getByRole('searchbox').fill('')
-  await expect(page.getByText('Your library is ready')).toBeVisible()
-  if (await page.getByRole('button', { name: 'Toggle workspace navigation' }).isVisible()) {
-    await page.getByRole('button', { name: 'Toggle workspace navigation' }).click()
+  await expect(page.getByRole('link', { name: 'Temporary study' })).toHaveCount(0)
+
+  const mobileNav = page.getByRole('button', { name: 'Toggle workspace navigation' })
+  if (await mobileNav.isVisible()) {
+    await mobileNav.click()
     await expect(page.getByRole('dialog', { name: 'Workspace' })).toBeVisible()
     await accessible(page)
+    await page.getByRole('dialog').getByRole('link', { name: 'Account settings' }).click()
+  } else {
+    await page.getByRole('button', { name: /Account menu/ }).focus()
+    await page.keyboard.press('ArrowDown')
+    await page.getByRole('menuitem', { name: 'Account settings' }).press('Enter')
   }
-  await page
-    .getByRole('navigation', { name: 'Workspace navigation' })
-    .getByRole('link', { name: 'Profile' })
-    .click()
   await expect(page.getByText(email, { exact: true })).toBeVisible()
+  await page.getByRole('radio', { name: 'Dark' }).check()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked()
   await accessible(page)
-  await page.getByRole('button', { name: /Account menu/ }).focus()
-  await page.keyboard.press('ArrowDown')
-  await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeVisible()
-  await accessible(page)
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: /Account menu/ })).toBeFocused()
-  const other = await context.newPage()
-  await other.goto('/dashboard')
-  await expect(other.getByRole('heading', { name: 'Welcome, ResearchOS' })).toBeVisible()
+  await page.getByRole('radio', { name: 'System' }).check()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+
+  const otherTab = await context.newPage()
+  await otherTab.goto('/dashboard')
+  await expect(otherTab.getByRole('heading', { name: greeting })).toBeVisible()
   await page.getByRole('button', { name: 'Log out', exact: true }).click()
   await expect(page).toHaveURL(/\/login$/)
-  await expect(other).toHaveURL(/\/login$/)
-  await page.goto('/projects')
+  await expect(otherTab).toHaveURL(/\/login$/)
+  await page.goto(projectURL)
   await expect(page).toHaveURL(/\/login$/)
+  await login(page, email, password)
+  await expect(page).toHaveURL(projectURL)
+  await expect(page.getByRole('heading', { name: 'Spectral catalog' })).toBeVisible()
+
+  const outsider = await browser.newContext({ baseURL })
+  try {
+    const outsiderEmail = testEmail()
+    await seedAccount(request, outsiderEmail, password)
+    const guest = await outsider.newPage()
+    await guest.goto(projectURL)
+    await login(guest, outsiderEmail, password)
+    await expect(guest.getByRole('heading', { name: 'Project not found' })).toBeVisible()
+    await expect(guest.getByText('Spectral catalog')).toHaveCount(0)
+  } finally {
+    await outsider.close()
+  }
   expect(pageErrors).toEqual([])
+})
+
+test('slow requests and server errors preserve form input and allow recovery', async ({
+  page,
+  request,
+}) => {
+  const email = testEmail()
+  const password = testPassword()
+  await seedAccount(request, email, password)
+  let releaseList!: () => void
+  const list = new Promise<void>((resolve) => {
+    releaseList = resolve
+  })
+  let failed = false
+  await page.route('**/api/v1/projects', async (route) => {
+    if (route.request().method() !== 'GET' || failed) return route.continue()
+    await list
+    failed = true
+    await route.fulfill({ status: 503, json: { detail: 'Internal exception' } })
+  })
+  await page.goto('/login')
+  await login(page, email, password)
+  await expect(page.getByRole('status').filter({ hasText: 'Loading dashboard…' })).toBeVisible()
+  releaseList()
+  await expect(page.getByRole('heading', { name: 'Couldn’t load your dashboard' })).toBeVisible()
+  await expect(page.getByText('Internal exception')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await page.getByRole('button', { name: 'Skip setup' }).click()
+  await expect(page.getByRole('heading', { name: 'Start with a question' })).toBeVisible()
+  await expect(page.getByText('Projects created')).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Start with a question' })).toBeVisible()
+  await page.getByRole('button', { name: 'Create project' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Project name').fill('Pollen survey')
+  let releaseSave!: () => void
+  const save = new Promise<void>((resolve) => {
+    releaseSave = resolve
+  })
+  let saves = 0
+  await page.route('**/api/v1/projects', async (route) => {
+    if (route.request().method() !== 'POST' || ++saves > 1) return route.fallback()
+    await save
+    await route.fulfill({ status: 500, json: { detail: 'Raw error' } })
+  })
+  await dialog.getByRole('button', { name: 'Create project' }).click()
+  await expect(dialog.getByRole('button', { name: 'Saving project…' })).toBeDisabled()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeVisible()
+  expect(saves).toBe(1)
+  releaseSave()
+  await expect(dialog.getByRole('alert')).toContainText('Please try again.')
+  await expect(dialog.getByLabel('Project name')).toHaveValue('Pollen survey')
+  await dialog.getByRole('button', { name: 'Create project' }).click()
+  await expect(page.getByRole('heading', { name: 'Pollen survey' })).toBeVisible()
 })
