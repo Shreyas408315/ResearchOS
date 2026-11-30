@@ -1,21 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Project, ProjectInput } from './api'
-import { saveOnboarding } from './onboarding'
+import type { Project } from './api'
 import { api, useSession } from './session'
 
 const listKey = (owner: string) => ['projects', owner] as const
 const detailKey = (owner: string, id: string) => ['project', owner, id] as const
-
-export function useCreateProject() {
-  const owner = useSession().user!.id
-  const updateCache = useProjectCache()
-  return async (values: ProjectInput) => {
-    const project = await api<Project>('/projects', 'POST', values)
-    await updateCache(project.id, project)
-    saveOnboarding(owner, 'complete')
-    return project
-  }
-}
 
 export function useProjects() {
   const owner = useSession().user!.id

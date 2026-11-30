@@ -18,7 +18,6 @@ const Landing = lazy(() => import('./pages/Landing'))
 const Auth = lazy(() => import('./pages/Auth'))
 const Projects = lazy(() => import('./pages/Projects'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
-const NewProject = lazy(() => import('./pages/NewProject'))
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'))
 const Profile = lazy(() => import('./pages/Profile'))
 const Shell = lazy(() => import('./components/Shell'))
@@ -34,13 +33,11 @@ function App() {
     const title =
       pathname === '/'
         ? 'Research workspace'
-        : pathname === '/projects/new'
-          ? 'New investigation'
-          : pathname.startsWith('/projects/')
-            ? 'Project workspace'
-            : pathname === '/profile'
-              ? 'Account settings'
-              : pathname.slice(1).replace(/^./, (s) => s.toUpperCase())
+        : pathname.startsWith('/projects/')
+          ? 'Project workspace'
+          : pathname === '/profile'
+            ? 'Account settings'
+            : pathname.slice(1).replace(/^./, (s) => s.toUpperCase())
     document.title = title + ' · ResearchOS'
     if (pathname !== '/' || !window.location.hash) window.scrollTo(0, 0)
     if (navigation !== 'POP') {
@@ -69,7 +66,6 @@ function App() {
           <Route element={<Shell />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/projects" element={<Projects />} />
-            <Route path="/projects/new" element={<NewProject />} />
             <Route path="/projects/:projectId" element={<ProjectDetail />} />
             <Route path="/profile" element={<Profile />} />
           </Route>

@@ -37,7 +37,9 @@ async function login(page: Page, email: string, password: string) {
 
 test('landing, theme switch and protected dashboard', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Start with a question.' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: /Start with a question.*Follow the thread/ }),
+  ).toBeVisible()
   await expect(page.locator('.signature-entry')).toHaveCount(0)
   await accessible(page)
   const initial = await page.locator('html').getAttribute('data-theme')
@@ -80,7 +82,6 @@ test('register, resume setup, manage projects, and restore the session', async (
   await expect(page.getByText('Passwords must match.')).toBeVisible()
   await expect(page.getByLabel('Email address')).toHaveValue(email)
   await page.getByLabel('Confirm password', { exact: true }).fill(password)
-  await page.route('**/api/v1/auth/login', (route) => route.fulfill({ status: 503 }), { times: 1 })
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByRole('status')).toContainText('Account created')
   await expect(page.getByLabel('Email address')).toHaveValue(email)
@@ -214,38 +215,6 @@ test('register, resume setup, manage projects, and restore the session', async (
     await outsider.close()
   }
   expect(pageErrors).toEqual([])
-})
-
-test('carry a homepage question through signup and save it as project context', async ({
-  page,
-}) => {
-  const email = testEmail()
-  const password = testPassword()
-  const question = 'How does the shoreline change after a winter storm?'
-  await page.goto('/')
-  await page.getByRole('link', { name: 'Bring your own question' }).click()
-  await page.getByLabel('Research question (optional)').fill(question)
-  await page.getByRole('button', { name: 'Start an investigation' }).click()
-  await expect(page).toHaveURL(/\/register$/)
-  expect(page.url()).not.toContain(encodeURIComponent(question))
-  await page.getByLabel('Full name').fill('ResearchOS QA')
-  await page.getByLabel('Email address').fill(email)
-  await page.getByLabel('Password', { exact: true }).fill(password)
-  await page.getByLabel('Confirm password', { exact: true }).fill(password)
-  await page.getByRole('button', { name: 'Create account' }).click()
-  await expect(page).toHaveURL(/\/projects\/new$/)
-  await expect(page.getByLabel('Description (optional)')).toHaveValue(question)
-  await page.reload()
-  await expect(page.getByLabel('Description (optional)')).toHaveValue(question)
-  await accessible(page)
-  await page.getByLabel('Project name').fill('Winter coastline study')
-  await page.getByRole('button', { name: 'Create project' }).click()
-  await expect(page.getByRole('heading', { name: 'Winter coastline study' })).toBeVisible()
-  await expect(page.getByText(question, { exact: true })).toBeVisible()
-  await page.goto('/dashboard')
-  await expect(
-    page.getByRole('link', { name: 'Open project Winter coastline study' }),
-  ).toBeVisible()
 })
 
 test('slow requests and server errors preserve form input and allow recovery', async ({

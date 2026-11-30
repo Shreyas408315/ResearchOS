@@ -59,7 +59,7 @@ function WorkspaceShell({ fullName, email }: { fullName: string; email: string }
   )
   return (
     <div className="shell">
-      <aside className="sidebar field-theme">
+      <aside className="sidebar">
         <Brand workspace />
         <p className="sidebar-caption">Workspace</p>
         {navigation}
@@ -100,16 +100,11 @@ function WorkspaceShell({ fullName, email }: { fullName: string; email: string }
           <nav className="workspace-breadcrumb" aria-label="Breadcrumb">
             {projectDetail ? (
               <>
-                <Link
-                  to="/projects"
-                  state={state?.libraryView ? { libraryView: state.libraryView } : undefined}
-                >
+                <Link to="/projects" state={state}>
                   Project library
                 </Link>
                 <ChevronRight size={15} aria-hidden="true" />
-                <span aria-current="page">
-                  {pathname === '/projects/new' ? 'New project' : 'Project workspace'}
-                </span>
+                <span aria-current="page">Project workspace</span>
               </>
             ) : (
               <span aria-current="page">{current}</span>

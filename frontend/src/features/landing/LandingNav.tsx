@@ -5,9 +5,9 @@ import { Brand, Dialog, ThemeToggle } from '../../components/UI'
 
 export const repository = 'https://github.com/Shreyas408315/ResearchOS'
 const links = [
-  { id: 'product', text: 'Product overview' },
-  { id: 'features', text: 'Research map' },
   { id: 'instrument', text: 'Instrument' },
+  { id: 'features', text: 'Research map' },
+  { id: 'product', text: 'Product overview' },
 ]
 
 export function LandingNav({ signedIn }: { signedIn: boolean }) {
@@ -19,7 +19,7 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
   }
   useEffect(() => {
     const change = () => setActive(location.hash.slice(1))
-    const desktop = matchMedia('(min-width: 961px)')
+    const desktop = matchMedia('(min-width: 721px)')
     const closeDesktop = () => {
       if (desktop.matches) setOpen(false)
     }

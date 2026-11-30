@@ -96,14 +96,14 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
       <div className="research-bound">
         <div className="chapter-heading">
           <div>
-            <p className="research-kicker">The coastal sediment atlas</p>
+            <p className="research-kicker">Inside the workspace</p>
             <h2 id="sample-workspace-title" tabIndex={-1}>
               Open an investigation.
             </h2>
           </div>
           <p>
-            Start with the coastal study. Read its brief, explore the library, then use Overview to
-            return to recent work.
+            Try the sample library, then switch to Overview to see how recent work comes back into
+            view.
           </p>
         </div>
         <Tabs.Root value={tab} onValueChange={setTab} className="demo-shell signature-demo">

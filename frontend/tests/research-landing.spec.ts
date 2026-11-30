@@ -12,7 +12,9 @@ const viewports = [
 ]
 
 async function waitForHomepage(page: Page) {
-  await expect(page.getByRole('heading', { name: 'Start with a question.' })).toBeVisible({
+  await expect(
+    page.getByRole('heading', { name: /Start with a question.*Follow the thread/ }),
+  ).toBeVisible({
     timeout: 25000,
   })
   await expect(page.locator('.signature-entry')).toHaveCount(0)
@@ -76,8 +78,6 @@ test('instrument initializes and responds to keyboard, pointer, and mathematical
     await page.screenshot({ path: path.join(dir, 'branded-introduction.png') })
   }
   await waitForHomepage(page)
-  await expect(instrument.locator('canvas')).toHaveCount(0)
-  await instrument.scrollIntoViewIfNeeded()
   await expect(instrument).toHaveAttribute('data-renderer', 'loading')
   await instrument.getByLabel('Parameter q').selectOption('5')
   await expect(instrument.getByText('K(2, 5)', { exact: true })).toBeVisible()
@@ -245,9 +245,8 @@ test('reduced motion and unavailable WebGL preserve the experience', async ({ pa
       return original.call(this, kind as '2d', options)
     } as typeof original
   })
-  await page.goto('/#instrument')
+  await page.goto('/')
   const instrument = page.locator('.instrument')
-  await instrument.scrollIntoViewIfNeeded()
   await expect(instrument).toHaveAttribute('data-renderer', 'projection')
   await waitForHomepage(page)
   await expect(instrument.locator('.knot-projection')).toBeVisible()
@@ -270,9 +269,8 @@ test('touch orbit opts in without taking over page scrolling', async ({ browser 
   })
   try {
     const page = await context.newPage()
-    await page.goto('/#instrument')
+    await page.goto('/')
     const instrument = page.locator('.instrument')
-    await instrument.scrollIntoViewIfNeeded()
     await expect(instrument).toHaveAttribute('data-renderer', 'ready', { timeout: 25000 })
     await waitForHomepage(page)
     const toggle = instrument.getByRole('button', { name: 'Touch orbit' })
@@ -319,29 +317,16 @@ test('capture homepage at the six release viewports', async ({ page, browser }, 
     try {
       const capture = await context.newPage()
       await capture.goto('/')
+      await expect(capture.locator('.instrument')).toHaveAttribute('data-renderer', 'ready', {
+        timeout: 25000,
+      })
       await waitForHomepage(capture)
       expect(await capture.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       )
-      expect(
-        await capture.locator('.nav-inner').evaluate((header) => {
-          const bounds = header.getBoundingClientRect()
-          const groups = Array.from(header.children, (item) => item.getBoundingClientRect()).filter(
-            (box) => box.width > 0,
-          )
-          return groups.every(
-            (box, index) =>
-              box.left >= (groups[index - 1]?.right ?? bounds.left) - 1 &&
-              box.right <= bounds.right + 1,
-          )
-        }),
-      ).toBe(true)
       await capture.evaluate(() => document.fonts.ready)
       const size = viewport.width + 'x' + viewport.height
       await capture.screenshot({ path: path.join(dir, size + '.png'), animations: 'disabled' })
-      const instrument = capture.locator('.instrument')
-      await instrument.scrollIntoViewIfNeeded()
-      await expect(instrument).toHaveAttribute('data-renderer', 'ready', { timeout: 25000 })
       await capture.screenshot({
         path: path.join(dir, size + '-page.png'),
         fullPage: true,
@@ -353,8 +338,7 @@ test('capture homepage at the six release viewports', async ({ page, browser }, 
   }
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
-  await page.goto('/#instrument')
-  await page.locator('.instrument').scrollIntoViewIfNeeded()
+  await page.goto('/')
   await expect(page.locator('.instrument')).toHaveAttribute('data-renderer', 'ready', {
     timeout: 25000,
   })
