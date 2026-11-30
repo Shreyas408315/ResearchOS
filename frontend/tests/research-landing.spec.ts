@@ -323,6 +323,19 @@ test('capture homepage at the six release viewports', async ({ page, browser }, 
       expect(await capture.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       )
+      expect(
+        await capture.locator('.nav-inner').evaluate((header) => {
+          const bounds = header.getBoundingClientRect()
+          const groups = Array.from(header.children, (item) => item.getBoundingClientRect()).filter(
+            (box) => box.width > 0,
+          )
+          return groups.every(
+            (box, index) =>
+              box.left >= (groups[index - 1]?.right ?? bounds.left) - 1 &&
+              box.right <= bounds.right + 1,
+          )
+        }),
+      ).toBe(true)
       await capture.evaluate(() => document.fonts.ready)
       const size = viewport.width + 'x' + viewport.height
       await capture.screenshot({ path: path.join(dir, size + '.png'), animations: 'disabled' })

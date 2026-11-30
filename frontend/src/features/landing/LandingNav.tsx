@@ -19,7 +19,7 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
   }
   useEffect(() => {
     const change = () => setActive(location.hash.slice(1))
-    const desktop = matchMedia('(min-width: 721px)')
+    const desktop = matchMedia('(min-width: 961px)')
     const closeDesktop = () => {
       if (desktop.matches) setOpen(false)
     }
