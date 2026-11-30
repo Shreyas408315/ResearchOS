@@ -96,14 +96,15 @@ export function ResearchStory() {
       <div className="chapter-heading">
         <div>
           <p className="research-kicker">Research map</p>
-          <h2>See how an inquiry fits together.</h2>
+          <h2>Give the question some context.</h2>
         </div>
         <p>
-          Explore the relationships inside a project. Select any point to see how it belongs in your
-          workspace.
+          Select a point to see how a question, evidence, or next step fits into the same project
+          brief.
         </p>
       </div>
       <div className="map-layout">
+        {/* biome-ignore lint/a11y/useSemanticElements: The plot needs a plain positioning container because fieldset clips its absolutely positioned nodes. */}
         <div className="map-plot field-theme" role="group" aria-label="Research relationships">
           <div className="map-legend">
             <span className="map-marker" />
@@ -168,7 +169,7 @@ export function ResearchStory() {
           ))}
         </div>
         <aside className="map-detail" aria-label="Selected relationship">
-          <div aria-live="polite">
+          <div aria-live="polite" aria-atomic="true">
             <span className="map-detail-icon">
               <detail.Icon size={22} aria-hidden="true" />
             </span>

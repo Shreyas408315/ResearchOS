@@ -1,6 +1,6 @@
 import { useRef, type RefObject } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Ellipsis, Folder, Pencil, Trash2 } from 'lucide-react'
+import { Ellipsis, Folder, Pencil, Trash2 } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,13 +9,22 @@ import {
 } from './ui/dropdown-menu'
 import { formatDate } from './UI'
 import type { Project } from '../lib/api'
+import type { LibraryView } from '../lib/libraryView'
 import type { ProjectAction } from './ProjectDialog'
 type OpenProjectAction = (
   action: ProjectAction,
   opener?: RefObject<HTMLButtonElement | null>,
 ) => void
 
-export function ProjectMenu({ project, open }: { project: Project; open: OpenProjectAction }) {
+export function ProjectMenu({
+  project,
+  open,
+  deleteOnly = false,
+}: {
+  project: Project
+  open: OpenProjectAction
+  deleteOnly?: boolean
+}) {
   const trigger = useRef<HTMLButtonElement>(null)
   return (
     <DropdownMenu>
@@ -27,9 +36,11 @@ export function ProjectMenu({ project, open }: { project: Project; open: OpenPro
         <Ellipsis size={20} />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuItem onClick={() => open({ kind: 'edit', project }, trigger)}>
-          <Pencil size={16} aria-hidden="true" /> Edit project
-        </DropdownMenuItem>
+        {!deleteOnly && (
+          <DropdownMenuItem onClick={() => open({ kind: 'edit', project }, trigger)}>
+            <Pencil size={16} aria-hidden="true" /> Edit project
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           className="delete-item"
           onClick={() => open({ kind: 'delete', project }, trigger)}
@@ -45,10 +56,12 @@ export function ProjectRows({
   projects,
   label,
   open,
+  libraryView,
 }: {
   projects: readonly Project[]
   label: string
-  open?: OpenProjectAction
+  open: OpenProjectAction
+  libraryView: LibraryView
 }) {
   return (
     <ul className="project-rows" aria-label={label}>
@@ -59,7 +72,11 @@ export function ProjectRows({
               <Folder size={18} aria-hidden="true" />
             </span>
             <div className="workspace-project-info">
-              <Link to={'/projects/' + project.id} className="workspace-project-link">
+              <Link
+                to={'/projects/' + project.id}
+                state={{ libraryView }}
+                className="workspace-project-link"
+              >
                 {project.name}
               </Link>
               {project.description && <p>{project.description}</p>}
@@ -68,11 +85,11 @@ export function ProjectRows({
               </time>
             </div>
             <time className="project-date-wide" dateTime={project.updated_at}>
-              Updated {formatDate(project.updated_at)}
+              <span className="sr-only">Updated </span>
+              {formatDate(project.updated_at)}
             </time>
-            {!open && <ArrowRight className="row-arrow" size={16} aria-hidden="true" />}
           </div>
-          {open && <ProjectMenu project={project} open={open} />}
+          <ProjectMenu project={project} open={open} />
         </li>
       ))}
     </ul>

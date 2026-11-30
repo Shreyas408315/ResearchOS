@@ -120,7 +120,7 @@
   position: relative;
   isolation: isolate;
   min-width: 0;
-  height: clamp(372px, 33vw, 472px);
+  height: clamp(352px, min(33vw, 47dvh), 472px);
   background: radial-gradient(ellipse at center, var(--field-volume-glow), transparent 68%);
 }
 .scope-stage::after {
@@ -369,10 +369,6 @@
 .closing-layout h2 {
   max-width: 18ch;
 }
-.closing-figure {
-  width: min(45%, 380px);
-  color: var(--field-accent);
-}
 .research-footer {
   border-top: 1px solid var(--line);
 }
@@ -468,10 +464,6 @@
   }
   .closing-layout {
     gap: var(--space-2);
-  }
-  .closing-figure {
-    width: 33%;
-    flex-shrink: 0;
   }
   .research-footer {
     flex-wrap: wrap;

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, FolderOpen, ListFilter, Plus } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { ProjectSearch } from '../components/ProjectSearch'
@@ -11,13 +11,17 @@ import {
   WorkspaceState,
 } from '../components/WorkspaceUI'
 import { useProjects } from '../lib/projects'
+import { readLibraryView, type LibraryView } from '../lib/libraryView'
 
 export default function Projects() {
   const query = useProjects()
   const { open, dialog } = useProjectActions()
-  const [search, setSearch] = useState('')
-  const [days, setDays] = useState(0)
-  const [order, setOrder] = useState('updated')
+  const { state } = useLocation()
+  const navigate = useNavigate()
+  const view = readLibraryView(state)
+  const { search, days, order } = view
+  const setView = (next: Partial<LibraryView>) =>
+    navigate('/projects', { replace: true, state: { libraryView: { ...view, ...next } } })
   const term = search.trim().toLocaleLowerCase()
   const projects = query.data ?? []
   const cutoff = new Date()
@@ -42,7 +46,6 @@ export default function Projects() {
     <>
       <PageTitle
         title="Project library"
-        description="Find and manage the investigations in your workspace."
         actions={projects.length || !query.isSuccess ? create : undefined}
       />
       {query.isPending ? (
@@ -66,14 +69,14 @@ export default function Projects() {
           ) : (
             <>
               <div className="library-toolbar">
-                <ProjectSearch value={search} onChange={setSearch} />
+                <ProjectSearch value={search} onChange={(search) => setView({ search })} />
                 <div className="library-filters">
                   <label className="filter-control">
                     <ListFilter size={16} aria-hidden="true" />
                     <select
                       aria-label="Filter by last update"
                       value={days}
-                      onChange={(event) => setDays(Number(event.target.value))}
+                      onChange={(event) => setView({ days: Number(event.target.value) })}
                     >
                       <option value={0}>Any time</option>
                       <option value={7}>Last 7 days</option>
@@ -85,7 +88,9 @@ export default function Projects() {
                     <select
                       aria-label="Sort projects"
                       value={order}
-                      onChange={(event) => setOrder(event.target.value)}
+                      onChange={(event) =>
+                        setView({ order: event.target.value as LibraryView['order'] })
+                      }
                     >
                       <option value="updated">Last updated</option>
                       <option value="created">Newest first</option>
@@ -95,24 +100,35 @@ export default function Projects() {
                   </label>
                 </div>
               </div>
-              <output className="result-count">
-                {term || days ? visible.length + ' of ' : ''}
-                {projects.length} {projects.length === 1 ? 'project' : 'projects'}
-              </output>
+              <div className="library-status">
+                <output className="result-count">
+                  {term || days ? visible.length + ' of ' : ''}
+                  {projects.length} {projects.length === 1 ? 'project' : 'projects'}
+                </output>
+                {visible.length > 0 && (term || days) ? (
+                  <button
+                    className="text-button"
+                    type="button"
+                    onClick={() => setView({ search: '', days: 0 })}
+                  >
+                    Clear filters
+                  </button>
+                ) : null}
+              </div>
               {visible.length ? (
-                <ProjectRows projects={visible} label="Projects" open={open} />
+                <>
+                  <div className="library-columns" aria-hidden="true">
+                    <span>Investigation</span>
+                    <span>Last updated</span>
+                  </div>
+                  <ProjectRows projects={visible} label="Projects" open={open} libraryView={view} />
+                </>
               ) : (
                 <WorkspaceState
                   title="No matching projects"
                   message="Try a different search or update period."
                   action={
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setSearch('')
-                        setDays(0)
-                      }}
-                    >
+                    <Button variant="outline" onClick={() => setView({ search: '', days: 0 })}>
                       Clear filters
                     </Button>
                   }

@@ -26,10 +26,10 @@ const links = [
 ]
 
 function WorkspaceShell({ fullName, email }: { fullName: string; email: string }) {
-  const { pathname } = useLocation()
+  const { pathname, state, key } = useLocation()
   const [drawerPath, setDrawerPath] = useState<string>()
   const trigger = useRef<HTMLButtonElement>(null)
-  const mobile = drawerPath === pathname
+  const mobile = drawerPath === key
   const close = () => setDrawerPath(undefined)
   const navigate = useNavigate()
   const { logout, busy } = useLogout()
@@ -52,7 +52,7 @@ function WorkspaceShell({ fullName, email }: { fullName: string; email: string }
           <Icon size={18} aria-hidden="true" /> {label}
         </NavLink>
       ))}
-      <NavLink className="mobile-settings-link" to="/profile" onClick={close}>
+      <NavLink to="/profile" onClick={close}>
         <Settings size={18} aria-hidden="true" /> Account settings
       </NavLink>
     </nav>
@@ -93,14 +93,16 @@ function WorkspaceShell({ fullName, email }: { fullName: string; email: string }
             aria-label="Toggle workspace navigation"
             aria-expanded={mobile}
             aria-haspopup="dialog"
-            onClick={() => setDrawerPath(pathname)}
+            onClick={() => setDrawerPath(key)}
           >
             <Menu aria-hidden="true" />
           </button>
           <nav className="workspace-breadcrumb" aria-label="Breadcrumb">
             {projectDetail ? (
               <>
-                <Link to="/projects">Projects</Link>
+                <Link to="/projects" state={state}>
+                  Project library
+                </Link>
                 <ChevronRight size={15} aria-hidden="true" />
                 <span aria-current="page">Project workspace</span>
               </>

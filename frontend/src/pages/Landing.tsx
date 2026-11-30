@@ -1,105 +1,104 @@
-import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowDown, Github } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { ArrowDown, ArrowRight, Github } from 'lucide-react'
 import { MotionConfig, useScroll } from 'motion/react'
 import { Brand } from '../components/UI'
 import { LandingNav, repository } from '../features/landing/LandingNav'
 import { ResearchStory } from '../features/landing/ResearchStory'
 import { SignatureEntry, useSignatureEntry } from '../features/landing/SignatureEntry'
-import { ResearchInstrument, type ScenePhase } from '../features/visualization/ResearchInstrument'
+import { ResearchInstrument } from '../features/visualization/ResearchInstrument'
 import { WorkspacePreview } from '../features/workspace-preview/WorkspacePreview'
+import { sampleInvestigation } from '../features/workspace-preview/samples'
 import { useSession } from '../lib/session'
 import '../features/landing/landing.css'
 import '../features/landing/signature.css'
 
-function ClosingFigure() {
-  return (
-    <svg className="closing-figure" viewBox="0 0 360 250" aria-hidden="true" fill="none">
-      <g transform="translate(180 125)" stroke="currentColor">
-        <circle r="104" opacity=".42" />
-        <circle r="79" opacity=".36" strokeDasharray="2 4" />
-        <path d="M-145 0H145M0-117V117" opacity=".44" strokeDasharray="2 6" />
-        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-          <ellipse
-            key={i}
-            rx="147"
-            ry={39 + i * 5}
-            transform={'rotate(' + (i * 24 - 73) + ')'}
-            opacity={0.25 + i * 0.085}
-          />
-        ))}
-        <circle cx="147" r="3" fill="currentColor" />
-        <circle cy="-104" r="3" fill="currentColor" />
-      </g>
-    </svg>
-  )
-}
-
 export default function Landing() {
   const { user } = useSession()
-  const [phase, setPhase] = useState<ScenePhase>('loading')
-  const entry = useSignatureEntry(phase)
-  const hero = useRef<HTMLElement>(null)
-  const { scrollYProgress } = useScroll({ target: hero, offset: ['start start', 'end start'] })
+  const entry = useSignatureEntry()
+  const [previewRun, setPreviewRun] = useState(0)
+  const { hash } = useLocation()
+  const field = useRef<HTMLElement>(null)
+  const { scrollYProgress } = useScroll({ target: field, offset: ['start end', 'end start'] })
   const workspace = user ? '/dashboard' : '/register'
   const workspaceLabel = user ? 'Open workspace' : 'Create workspace'
+  useEffect(() => {
+    const section = hash.slice(1)
+    if (['instrument', 'features', 'product', 'start'].includes(section)) {
+      document.getElementById(section)?.scrollIntoView()
+    }
+  }, [hash])
   return (
     <MotionConfig reducedMotion="user">
       <div className="research-landing signature-landing" inert={entry.active}>
         <LandingNav signedIn={!!user} />
         <main id="main" tabIndex={-1}>
-          <section className="signature-hero" ref={hero}>
+          <section className="signature-hero">
             <div className="research-bound signature-editorial">
               <div>
-                <p className="research-kicker">A workspace for inquiry</p>
+                <p className="research-kicker">The personal research workspace</p>
                 <h1>
-                  Follow the <em>thread.</em>
+                  Start with a question.
+                  <br /> <em>Follow the thread.</em>
                 </h1>
               </div>
               <div className="signature-hero-aside">
                 <p>
-                  Give your research a place to take shape. Organize projects, keep the context, and
-                  find your next step.
+                  Turn a question into a project and keep the context you’ll need when you return.
                 </p>
                 <div className="research-actions">
                   <Link className="btn primary" to={workspace}>
-                    {workspaceLabel}
+                    {workspaceLabel} <ArrowRight size={17} aria-hidden="true" />
                   </Link>
-                  <a className="signature-explore" href="#instrument">
-                    Explore in 3D <ArrowDown size={16} aria-hidden="true" />
+                  <a className="signature-explore" href="#product">
+                    See a sample project <ArrowDown size={16} aria-hidden="true" />
                   </a>
                 </div>
               </div>
             </div>
-            <div id="instrument" className="signature-field field-theme">
-              <div className="research-bound signature-field-layout">
-                <div className="field-aside">
-                  <p className="research-kicker">
-                    <span /> Interactive study
-                  </p>
-                  <h2>
-                    Form from
-                    <br />a rule.
-                  </h2>
-                  <p>
-                    Change the two winding counts to see how a continuous curve takes on a different
-                    structure.
-                  </p>
-                </div>
-                <ResearchInstrument progression={scrollYProgress} onPhase={setPhase} />
+          </section>
+          <section
+            id="instrument"
+            className="signature-field field-theme"
+            ref={field}
+            aria-labelledby="instrument-title"
+          >
+            <div className="research-bound signature-field-layout">
+              <div className="field-aside">
+                <p className="research-kicker">
+                  <span /> Interactive study
+                </p>
+                <h2 id="instrument-title">
+                  One rule,
+                  <br /> many forms.
+                </h2>
+                <p>
+                  Change the winding counts to see how they shape a torus knot. Switch to wireframe
+                  to see the surface structure.
+                </p>
+                <dl className="field-key">
+                  <div>
+                    <dt>p</dt>
+                    <dd>Turns around the ring</dd>
+                  </div>
+                  <div>
+                    <dt>q</dt>
+                    <dd>Turns around the tube</dd>
+                  </div>
+                </dl>
               </div>
+              <ResearchInstrument progression={scrollYProgress} />
             </div>
           </section>
           <ResearchStory />
-          <WorkspacePreview signedIn={!!user} />
+          <WorkspacePreview key={previewRun} signedIn={!!user} />
           <section className="research-closing field-theme" id="start">
-            <div className="research-bound closing-layout">
+            <div className="research-bound closing-layout closing-invitation">
               <div>
-                <p className="research-kicker">Your own workspace</p>
-                <h2>Put your next question to work.</h2>
+                <h2>What are you curious about?</h2>
                 <div className="research-actions">
                   <Link className="btn primary" to={workspace}>
-                    {workspaceLabel}
+                    {workspaceLabel} <ArrowRight size={17} aria-hidden="true" />
                   </Link>
                   {!user && (
                     <Link className="btn secondary" to="/login">
@@ -108,7 +107,24 @@ export default function Landing() {
                   )}
                 </div>
               </div>
-              <ClosingFigure />
+              <figure className="closing-sample">
+                <figcaption>One question to start</figcaption>
+                <blockquote>{sampleInvestigation.question}</blockquote>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewRun((run) => run + 1)
+                    requestAnimationFrame(() => {
+                      document
+                        .getElementById('sample-workspace-title')
+                        ?.focus({ preventScroll: true })
+                      document.getElementById('product')?.scrollIntoView()
+                    })
+                  }}
+                >
+                  Explore this project <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </figure>
             </div>
             <footer className="research-bound research-footer">
               <Brand />
@@ -126,7 +142,6 @@ export default function Landing() {
       </div>
       <SignatureEntry
         active={entry.active}
-        typeReady={entry.typeReady}
         skip={() => entry.finish(true)}
         onExit={entry.focusAfterEntry}
       />

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, Folder, Pencil } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Folder, Pencil } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { useProjectActions } from '../components/ProjectActions'
 import { ProjectMenu } from '../components/ProjectRows'
@@ -8,19 +8,26 @@ import { RetryButton, WorkspaceSkeleton, WorkspaceState } from '../components/Wo
 import { formatDate } from '../components/UI'
 import { ApiError } from '../lib/api'
 import { useProject } from '../lib/projects'
+import { useSession } from '../lib/session'
+import { rememberWorkspace } from '../lib/recentWorkspace'
 
 const validProjectId = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
 export default function ProjectDetail() {
   const { projectId = '' } = useParams()
+  const { state } = useLocation()
   const navigate = useNavigate()
+  const owner = useSession().user!.id
   const valid = validProjectId.test(projectId)
   const query = useProject(projectId, valid)
-  const { open, dialog } = useProjectActions(() => navigate('/projects', { replace: true }))
+  const { open, dialog } = useProjectActions(() => navigate('/projects', { replace: true, state }))
   const project = query.data
   useEffect(() => {
-    if (project) document.title = project.name + ' · ResearchOS'
-  }, [project])
+    if (project && !query.isError) {
+      document.title = project.name + ' · ResearchOS'
+      rememberWorkspace(owner, project.id)
+    }
+  }, [owner, project, query.isError])
 
   if (valid && query.isPending) return <WorkspaceSkeleton label="Opening project…" />
   const missing =
@@ -39,7 +46,7 @@ export default function ProjectDetail() {
           error
           action={
             missing ? (
-              <Link className="btn secondary" to="/projects">
+              <Link className="btn secondary" to="/projects" state={state}>
                 Back to project library
               </Link>
             ) : (
@@ -50,46 +57,42 @@ export default function ProjectDetail() {
       </section>
     )
   }
+  const edit = () => open({ kind: 'edit', project })
   return (
-    <>
-      <Link to="/projects" className="back-link">
-        <ArrowLeft size={16} aria-hidden="true" /> Project library
-      </Link>
-      <header className="project-masthead field-theme">
+    <article className="project-document">
+      <header className="project-masthead">
         <div>
-          <span className="project-masthead-icon">
-            <Folder size={22} aria-hidden="true" />
-          </span>
+          <p className="project-kind">
+            <Folder size={17} aria-hidden="true" /> Investigation
+          </p>
           <h1>{project.name}</h1>
         </div>
         <div className="actions">
-          <Button variant="outline" onClick={() => open({ kind: 'edit', project })}>
+          <Button variant="outline" onClick={edit}>
             <Pencil size={16} aria-hidden="true" /> Edit project
           </Button>
-          <ProjectMenu project={project} open={open} />
+          <ProjectMenu project={project} open={open} deleteOnly />
         </div>
       </header>
       <div className="detail-grid">
-        <section className="panel detail-context">
-          <h2>Research context</h2>
+        <section className="detail-context" aria-labelledby="project-context">
+          <h2 id="project-context">Research context</h2>
           {project.description ? (
             <p className="project-description">{project.description}</p>
           ) : (
-            <>
+            <div className="detail-empty">
               <p>
-                Add the research question and any context you’ll need when you return to this
-                project.
+                Start with the question you’re investigating, what you know so far, or the next step
+                you want to take.
               </p>
-              <Button size="sm" variant="outline" onClick={() => open({ kind: 'edit', project })}>
+              <Button size="sm" variant="outline" onClick={edit}>
                 Add a description
               </Button>
-            </>
+            </div>
           )}
         </section>
-        <aside className="panel detail-meta" aria-labelledby="project-metadata">
-          <h2 id="project-metadata">
-            <CalendarDays size={17} aria-hidden="true" /> Project details
-          </h2>
+        <aside className="detail-meta" aria-labelledby="project-metadata">
+          <h2 id="project-metadata">Project details</h2>
           <dl>
             <div>
               <dt>Created</dt>
@@ -107,6 +110,6 @@ export default function ProjectDetail() {
         </aside>
       </div>
       {dialog}
-    </>
+    </article>
   )
 }

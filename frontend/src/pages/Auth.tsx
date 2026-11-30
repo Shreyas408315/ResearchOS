@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight, Eye, EyeOff, Folder } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Eye, EyeOff, Folder } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '../components/ui/button'
 import { Brand, Field, ThemeToggle } from '../components/UI'
 import { ApiError, request } from '../lib/api'
 import { signIn, useSession } from '../lib/session'
+import { sampleInvestigation } from '../features/workspace-preview/samples'
 
 function authSchema(registerMode: boolean) {
   return z
@@ -53,18 +54,20 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
     typeof location.state?.from === 'string' && safeDestination.test(location.state.from)
       ? location.state.from
       : '/dashboard'
+  const carriedEmail = location.state?.registeredEmail ?? location.state?.emailDraft
   const {
     register,
+    control,
     handleSubmit,
     setError: setFieldError,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(authSchema(registerMode)),
     defaultValues: {
-      email:
-        typeof location.state?.registeredEmail === 'string' ? location.state.registeredEmail : '',
+      email: typeof carriedEmail === 'string' ? carriedEmail : '',
     },
   })
+  const emailDraft = useWatch({ control, name: 'email' })
   if (user) return <Navigate to={next} replace />
   const fields: FormField[] = [
     ...(registerMode
@@ -165,6 +168,7 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
                         autoCapitalize={name === 'full_name' ? 'words' : 'none'}
                         aria-invalid={!!errors[name]}
                         aria-describedby={hint}
+                        readOnly={busy}
                         {...register(name)}
                       />
                     )
@@ -210,23 +214,32 @@ export default function Auth({ registerMode = false }: { registerMode?: boolean 
           </form>
           <p className="auth-switch">
             {registerMode ? 'Already have an account?' : 'New to ResearchOS?'}{' '}
-            <Link state={{ from: next }} to={registerMode ? '/login' : '/register'}>
+            <Link state={{ from: next, emailDraft }} to={registerMode ? '/login' : '/register'}>
               {registerMode ? 'Log in' : 'Create an account'}
             </Link>
           </p>
         </div>
         <aside className="auth-context field-theme">
           <div>
-            <p className="auth-context-label">Inside your workspace</p>
-            <h2>Keep the thread of an investigation.</h2>
+            <p className="auth-context-label">Research workspace</p>
+            <h2>{registerMode ? 'Start with one question.' : 'Return to your investigations.'}</h2>
           </div>
-          <figure className="auth-example">
-            <figcaption>
-              <Folder size={18} aria-hidden="true" /> Example project
-            </figcaption>
-            <strong>Estuary field study</strong>
-            <p>How does rainfall affect salinity across sampling sites?</p>
-          </figure>
+          {registerMode ? (
+            <figure className="auth-example">
+              <figcaption>
+                <Folder size={18} aria-hidden="true" /> Example project
+              </figcaption>
+              <strong>{sampleInvestigation.name}</strong>
+              <p>{sampleInvestigation.question}</p>
+            </figure>
+          ) : (
+            <div className="auth-visit">
+              <p>Your projects and research context are saved to your account.</p>
+              <Link to="/#product">
+                Explore the sample workspace <ArrowUpRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          )}
         </aside>
       </main>
     </div>

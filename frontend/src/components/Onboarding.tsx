@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowRight, Check, Folder, ScanSearch } from 'lucide-react'
+import { ArrowRight, Check, Folder } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api } from '../lib/session'
@@ -8,6 +8,7 @@ import { saveOnboarding, type OnboardingStep } from '../lib/onboarding'
 import type { Project } from '../lib/api'
 import { Button } from './ui/button'
 import { ProjectForm } from './ProjectForm'
+import { sampleInvestigation } from '../features/workspace-preview/samples'
 
 const steps = ['Welcome', 'Projects', 'First project']
 const copy = {
@@ -51,12 +52,8 @@ export function Onboarding({
   }
   return (
     <section className="onboarding" aria-labelledby="onboarding-title">
-      <div className="onboarding-rail field-theme">
-        <span className="onboarding-icon">
-          <ScanSearch size={24} aria-hidden="true" />
-        </span>
-        <p>Workspace setup</p>
-        <ol>
+      <div className="onboarding-rail">
+        <ol aria-label="Workspace setup progress">
           {steps.map((label, i) => (
             <li key={label} aria-current={i === index ? 'step' : undefined}>
               <span className="step-dot" aria-hidden="true">
@@ -69,7 +66,7 @@ export function Onboarding({
       </div>
       <div className="onboarding-content">
         <p className="step-caption">
-          Step {index + 1} of {steps.length}
+          Workspace setup · Step {index + 1} of {steps.length}
         </p>
         <h1 id="onboarding-title" ref={heading} tabIndex={-1}>
           {copy[step].title}
@@ -81,8 +78,8 @@ export function Onboarding({
               <Folder size={18} aria-hidden="true" />
             </span>
             <div>
-              <strong>Example · Urban tree canopy</strong>
-              <p>How does tree cover change afternoon temperatures across neighborhoods?</p>
+              <strong>{sampleInvestigation.name}</strong>
+              <p>{sampleInvestigation.question}</p>
             </div>
           </div>
         )}

@@ -247,7 +247,6 @@ function Instrument({
         onStart={() => {
           manuallyMoved.current = true
         }}
-        onChange={() => invalidate()}
       />
     </>
   )

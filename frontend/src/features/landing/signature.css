@@ -65,7 +65,7 @@ html[data-signature-entry='pending'] {
 .entry-wordmark span {
   color: var(--field-accent);
 }
-.entry-center p {
+.entry-center output {
   color: var(--field-muted);
   font-size: var(--type-label);
   margin-top: 0.42rem;
@@ -88,16 +88,16 @@ html[data-signature-entry='pending'] {
   background: var(--page);
 }
 .signature-editorial {
-  min-height: 218px;
+  min-height: 267px;
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(290px, 0.75fr);
-  align-items: end;
+  align-items: center;
   gap: var(--space-8);
-  padding-block: 2.65rem 2.4rem;
+  padding-block: clamp(2.2rem, 4vw, 3.6rem);
 }
 .signature-editorial h1 {
   color: var(--ink);
-  font-size: var(--type-display);
+  font-size: clamp(2.85rem, 5.2vw, 4.7rem);
   font-weight: 575;
   line-height: 0.99;
   letter-spacing: -0.076em;
@@ -109,7 +109,8 @@ html[data-signature-entry='pending'] {
 }
 .signature-hero-aside {
   justify-self: end;
-  padding-bottom: 0.12rem;
+  border-left: 1px solid var(--line);
+  padding-inline-start: clamp(1rem, 3vw, 2.25rem);
 }
 .signature-hero-aside > p {
   max-width: 36ch;
@@ -154,7 +155,7 @@ html[data-signature-entry='pending'] {
 }
 .signature-field-layout {
   display: grid;
-  grid-template-columns: minmax(145px, 0.245fr) minmax(0, 1fr);
+  grid-template-columns: minmax(185px, 0.29fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(1.5rem, 5vw, 5rem);
   padding-block: 1.65rem 2rem;
@@ -180,9 +181,26 @@ html[data-signature-entry='pending'] {
 .field-aside h2 {
   margin: var(--space-4) 0 var(--space-3);
 }
-.field-aside > p:last-child {
-  max-width: 26ch;
+.field-aside > p:not(.research-kicker) {
+  max-width: 30ch;
   font-size: var(--type-label);
+}
+
+.field-key {
+  color: var(--muted);
+  font-size: var(--type-meta);
+  margin-top: var(--space-5);
+}
+.field-key > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  border-top: 1px solid var(--line);
+  padding-block: var(--space-2);
+}
+.field-key dt {
+  color: var(--accent);
+  font-weight: 650;
 }
 
 .signature-map {
@@ -461,7 +479,7 @@ html[data-signature-entry='pending'] {
   justify-content: space-between;
   gap: var(--space-2);
 }
-.demo-library-heading span {
+.demo-library-heading output {
   font-size: var(--type-meta);
   color: var(--muted);
   white-space: nowrap;
@@ -636,6 +654,35 @@ html[data-signature-entry='pending'] {
 .demo-caption a:hover {
   text-decoration: underline;
 }
+
+.closing-sample {
+  max-width: 27rem;
+  margin: 0;
+  border-left: 1px solid var(--control-line);
+  padding-left: clamp(1rem, 3vw, 2rem);
+}
+.closing-sample figcaption {
+  font-size: var(--type-label);
+  color: var(--accent);
+}
+.closing-sample blockquote {
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: clamp(1.15rem, 2.1vw, 1.55rem);
+  line-height: 1.25;
+}
+.closing-sample button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  font-size: var(--type-label);
+  color: var(--accent);
+}
+.closing-sample button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 @media (max-width: 900px) {
   .signature-editorial {
     grid-template-columns: minmax(0, 1.07fr) minmax(0, 0.93fr);
@@ -671,28 +718,45 @@ html[data-signature-entry='pending'] {
   }
   .signature-hero-aside {
     justify-self: start;
+    border-left: 0;
+    padding-inline-start: 0;
   }
   .signature-hero-aside .research-actions {
     margin-top: 0.8rem;
   }
   .signature-field-layout {
     display: flex;
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: stretch;
     gap: 1rem;
     padding-block: 1rem 1.3rem;
   }
   .field-aside {
     width: 100%;
-    padding: 0.65rem 0 0;
-    border-top: 1px solid var(--field-divider);
+    padding: 0 0 0.7rem;
+    border-bottom: 1px solid var(--field-divider);
   }
   .field-aside h2 {
+    margin: 0.45rem 0 0.35rem;
+    font-size: clamp(1.55rem, 6vw, 2.1rem);
+  }
+  .field-aside h2 br {
     display: none;
   }
-  .field-aside p:last-child {
-    margin-top: 4px;
-    max-width: 38ch;
+  .field-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-2);
+  }
+  .field-key > div {
+    padding-block: 0;
+    border: 0;
+    gap: var(--space-1);
+  }
+  .closing-invitation {
+    display: grid;
+    gap: var(--space-6);
   }
   .map-layout,
   .signature-library {

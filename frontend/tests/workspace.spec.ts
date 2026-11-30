@@ -37,7 +37,9 @@ async function login(page: Page, email: string, password: string) {
 
 test('landing, theme switch and protected dashboard', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Follow the thread.' })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: /Start with a question.*Follow the thread/ }),
+  ).toBeVisible()
   await expect(page.locator('.signature-entry')).toHaveCount(0)
   await accessible(page)
   const initial = await page.locator('html').getAttribute('data-theme')
@@ -64,6 +66,11 @@ test('register, resume setup, manage projects, and restore the session', async (
   await page.goto('/register')
   await expect(page.getByRole('heading', { name: 'Create your workspace' })).toBeVisible()
   await accessible(page)
+  await page.getByLabel('Email address').fill(email)
+  await page.getByRole('link', { name: 'Log in' }).click()
+  await expect(page.getByLabel('Email address')).toHaveValue(email)
+  await page.getByRole('link', { name: 'Create an account' }).click()
+  await expect(page.getByLabel('Email address')).toHaveValue(email)
   await page.getByLabel('Full name').fill('ResearchOS QA')
   await page.getByLabel('Email address').fill(email)
   await page.getByLabel('Password', { exact: true }).fill(password)
@@ -119,7 +126,15 @@ test('register, resume setup, manage projects, and restore the session', async (
   await page.getByRole('searchbox').fill('catalog')
   await page.getByLabel('Filter by last update').selectOption('7')
   await page.getByLabel('Sort projects').selectOption('name')
-  await expect(page.getByRole('link', { name: 'Spectral catalog', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Spectral catalog', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Spectral catalog' })).toBeVisible()
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('link', { name: 'Project library' })
+    .click()
+  await expect(page.getByRole('searchbox')).toHaveValue('catalog')
+  await expect(page.getByLabel('Filter by last update')).toHaveValue('7')
+  await expect(page.getByLabel('Sort projects')).toHaveValue('name')
   await accessible(page)
 
   await page.getByRole('button', { name: 'Create project', exact: true }).click()
@@ -132,6 +147,12 @@ test('register, resume setup, manage projects, and restore the session', async (
   await dialog.getByRole('button', { name: 'Create project' }).click()
   await expect(page.getByRole('heading', { name: 'Temporary study' })).toBeVisible()
   await page.goto('/projects')
+  await page.getByRole('link', { name: 'Spectral catalog', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Spectral catalog' })).toBeVisible()
+  await page.goto('/dashboard')
+  await expect(page.getByRole('link', { name: 'Open project Spectral catalog' })).toBeVisible()
+  await expect(page.getByText('Last opened', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'View projects' }).click()
   const trigger = page.getByRole('button', { name: 'Actions for Temporary study' })
   await trigger.focus()
   await page.keyboard.press('ArrowDown')

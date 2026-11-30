@@ -21,60 +21,65 @@ export default function Profile() {
 
   return (
     <>
-      <PageTitle
-        title="Account settings"
-        description="View your account details and choose how ResearchOS appears."
-      />
-      <div className="settings-stack">
-        <section className="panel profile">
-          <h2>Profile</h2>
-          <dl>
+      <PageTitle title="Account settings" />
+      <div className="settings-layout">
+        <nav className="settings-index" aria-label="On this page">
+          <a href="#account-profile">Profile</a>
+          <a href="#account-appearance">Appearance</a>
+          <a href="#account-session">Session</a>
+        </nav>
+        <div className="settings-stack">
+          <section id="account-profile" className="panel profile">
+            <h2>Profile</h2>
+            <p>These account details are read-only.</p>
+            <dl>
+              <div>
+                <dt>Full name</dt>
+                <dd>{user.full_name}</dd>
+              </div>
+              <div>
+                <dt>Email address</dt>
+                <dd>{user.email}</dd>
+              </div>
+              <div>
+                <dt>Member since</dt>
+                <dd>
+                  <time dateTime={user.created_at}>{formatDate(user.created_at)}</time>
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section id="account-appearance" className="panel profile">
+            <h2>Appearance</h2>
+            <p>Choose a theme for this browser. System follows your device settings.</p>
+            <fieldset className="theme-options">
+              <legend className="sr-only">Color theme</legend>
+              {themes.map(({ id, name, Icon }) => (
+                <label key={id}>
+                  <input
+                    type="radio"
+                    name={themeGroup}
+                    checked={preference === id}
+                    onChange={() => setTheme(id)}
+                  />
+                  <span>
+                    <Icon size={18} aria-hidden="true" />
+                    {name}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          </section>
+          <section id="account-session" className="panel profile session-panel">
             <div>
-              <dt>Full name</dt>
-              <dd>{user.full_name}</dd>
+              <h2>Session</h2>
+              <p>Sign out of ResearchOS in this browser.</p>
             </div>
-            <div>
-              <dt>Email address</dt>
-              <dd>{user.email}</dd>
-            </div>
-            <div>
-              <dt>Member since</dt>
-              <dd>
-                <time dateTime={user.created_at}>{formatDate(user.created_at)}</time>
-              </dd>
-            </div>
-          </dl>
-        </section>
-        <section className="panel profile">
-          <h2>Appearance</h2>
-          <p>Choose a theme for this browser. System follows your device settings.</p>
-          <fieldset className="theme-options">
-            <legend className="sr-only">Color theme</legend>
-            {themes.map(({ id, name, Icon }) => (
-              <label key={id}>
-                <input
-                  type="radio"
-                  name={themeGroup}
-                  checked={preference === id}
-                  onChange={() => setTheme(id)}
-                />
-                <span>
-                  <Icon size={18} aria-hidden="true" />
-                  {name}
-                </span>
-              </label>
-            ))}
-          </fieldset>
-        </section>
-        <section className="panel profile session-panel">
-          <div>
-            <h2>Session</h2>
-            <p>Sign out of ResearchOS in this browser.</p>
-          </div>
-          <Button variant="outline" disabled={busy} onClick={() => void logout()}>
-            <LogOut size={17} aria-hidden="true" /> {busy ? 'Logging out…' : 'Log out'}
-          </Button>
-        </section>
+            <Button variant="outline" disabled={busy} onClick={() => void logout()}>
+              <LogOut size={17} aria-hidden="true" /> {busy ? 'Logging out…' : 'Log out'}
+            </Button>
+          </section>
+        </div>
       </div>
     </>
   )

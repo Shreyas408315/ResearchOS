@@ -12,7 +12,9 @@ const viewports = [
 ]
 
 async function waitForHomepage(page: Page) {
-  await expect(page.getByRole('heading', { name: 'Follow the thread.' })).toBeVisible({
+  await expect(
+    page.getByRole('heading', { name: /Start with a question.*Follow the thread/ }),
+  ).toBeVisible({
     timeout: 25000,
   })
   await expect(page.locator('.signature-entry')).toHaveCount(0)
@@ -25,7 +27,9 @@ test('a stalled application bundle keeps a visible reload option', async ({ page
   await page.goto('/')
   const shell = page.locator('#signature-bootstrap')
   await expect(shell.getByRole('status')).toHaveText('Starting ResearchOS…')
-  await expect(shell.getByRole('status')).toContainText('taking longer to start', { timeout: 12000 })
+  await expect(shell.getByRole('status')).toContainText('taking longer to start', {
+    timeout: 12000,
+  })
   await expect(shell.getByRole('link', { name: 'Reload ResearchOS' })).toHaveAttribute('href', '/')
   await page.unroute(entryBundle)
   await shell.getByRole('link', { name: 'Reload ResearchOS' }).click()
@@ -67,14 +71,18 @@ test('instrument initializes and responds to keyboard, pointer, and mathematical
   openShell()
   const instrument = page.locator('.instrument')
   const introduction = page.locator('.signature-entry')
-  await expect(introduction.getByRole('status')).toContainText('Rendering the research instrument')
+  await expect(introduction.getByRole('status')).toHaveText('Opening ResearchOS…')
   if (process.env.LANDING_REVIEW_DIR && info.project.name === 'desktop-light') {
     const dir = path.resolve(process.env.LANDING_REVIEW_DIR)
     await mkdir(dir, { recursive: true })
     await page.screenshot({ path: path.join(dir, 'branded-introduction.png') })
   }
-  openScene()
   await waitForHomepage(page)
+  await expect(instrument).toHaveAttribute('data-renderer', 'loading')
+  await instrument.getByLabel('Parameter q').selectOption('5')
+  await expect(instrument.getByText('K(2, 5)', { exact: true })).toBeVisible()
+  await instrument.getByLabel('Parameter q').selectOption('3')
+  openScene()
   await expect(instrument).toHaveAttribute('data-renderer', 'ready', { timeout: 25000 })
   const canvas = instrument.locator('canvas')
   await expect(canvas).toBeVisible()
@@ -138,6 +146,20 @@ test('research map connects neighbours and reveals project context', async ({ pa
   await page.goto('/#features')
   await waitForHomepage(page)
   const map = page.getByRole('group', { name: 'Research relationships' })
+  expect(
+    await map.evaluate((plot) => {
+      const bounds = plot.getBoundingClientRect()
+      return [...plot.querySelectorAll('button')].every((button) => {
+        const rect = button.getBoundingClientRect()
+        return (
+          rect.left >= bounds.left &&
+          rect.right <= bounds.right &&
+          rect.top >= bounds.top &&
+          rect.bottom <= bounds.bottom
+        )
+      })
+    }),
+  ).toBe(true)
   const sources = map.getByRole('button', { name: 'Sources' })
   await sources.hover()
   await expect(map.getByRole('button', { name: 'Question' })).toHaveAttribute(
@@ -160,8 +182,8 @@ test('research map connects neighbours and reveals project context', async ({ pa
 test('workspace preview, themes, anchors and mobile navigation', async ({ page }) => {
   await page.goto('/')
   await waitForHomepage(page)
-  await page.getByRole('link', { name: 'Explore in 3D' }).click()
-  await expect(page).toHaveURL(/#instrument$/)
+  await page.getByRole('link', { name: 'See a sample project' }).click()
+  await expect(page).toHaveURL(/#product$/)
   const mobile = page.getByRole('button', { name: 'Open site navigation' })
   if (await mobile.isVisible()) {
     await mobile.press('Enter')
@@ -170,6 +192,10 @@ test('workspace preview, themes, anchors and mobile navigation', async ({ page }
     await expect(drawer.getByRole('link', { name: 'Create workspace' })).toHaveAttribute(
       'href',
       '/register',
+    )
+    await expect(drawer.getByRole('link', { name: 'Instrument' })).toHaveAttribute(
+      'href',
+      '#instrument',
     )
     await drawer.getByRole('link', { name: 'Product overview' }).click()
     await expect(drawer).toBeHidden()
@@ -200,6 +226,9 @@ test('workspace preview, themes, anchors and mobile navigation', async ({ page }
   await demo.getByRole('tab', { name: 'Overview' }).click()
   await demo.getByRole('button', { name: 'Browse projects' }).click()
   await expect(demo.getByRole('tabpanel', { name: 'Projects' })).toBeVisible()
+  await page.getByRole('button', { name: 'Explore this project' }).press('Enter')
+  await expect(demo.getByRole('heading', { name: 'Open an investigation.' })).toBeFocused()
+  await expect(demo.getByRole('heading', { name: 'Coastal sediment atlas' })).toBeVisible()
   await expect(
     page
       .getByRole('navigation', { name: 'Footer navigation' })

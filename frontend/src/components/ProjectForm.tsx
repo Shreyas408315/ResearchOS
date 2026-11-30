@@ -73,14 +73,15 @@ export function ProjectForm({
       <Field
         label="Description (optional)"
         error={errors.description?.message}
-        help="Capture the question, what you know so far, or what you want to find out."
+        help="Keep the question and the context you’ll need when you return."
       >
         {(id, hint) => (
           <textarea
             id={id}
             aria-describedby={hint}
             aria-invalid={!!errors.description}
-            rows={4}
+            rows={5}
+            placeholder="What are you trying to understand?"
             maxLength={4000}
             readOnly={busy}
             {...register('description')}

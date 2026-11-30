@@ -58,7 +58,8 @@ const tools = [
 
 function CameraButtons({ execute }: { execute: (action: CameraAction) => void }) {
   return (
-    <div role="group" aria-label="Camera controls" className="scope-camera">
+    <fieldset className="scope-camera">
+      <legend className="sr-only">Camera controls</legend>
       {tools.map(({ action, label, Icon }) => (
         <button
           key={action}
@@ -70,19 +71,13 @@ function CameraButtons({ execute }: { execute: (action: CameraAction) => void })
           <Icon size={17} aria-hidden="true" />
         </button>
       ))}
-    </div>
+    </fieldset>
   )
 }
 
 export type ScenePhase = 'loading' | 'ready' | 'projection'
 
-export function ResearchInstrument({
-  progression,
-  onPhase,
-}: {
-  progression: MotionValue<number>
-  onPhase: (phase: ScenePhase) => void
-}) {
+export function ResearchInstrument({ progression }: { progression: MotionValue<number> }) {
   const scope = useRef<HTMLDivElement>(null)
   const visible = useInView(scope)
   const near = useInView(scope, { once: true, margin: '100px' })
@@ -99,10 +94,6 @@ export function ResearchInstrument({
   const failed = useCallback(() => setPhase('projection'), [])
 
   useEffect(() => {
-    onPhase(phase)
-  }, [phase, onPhase])
-
-  useEffect(() => {
     if (!near) return
     const probe = document.createElement('canvas').getContext('webgl2')
     if (!probe) {
@@ -110,7 +101,8 @@ export function ResearchInstrument({
       return
     }
     probe.getExtension('WEBGL_lose_context')?.loseContext()
-    const style = getComputedStyle(scope.current!)
+    if (!scope.current) return
+    const style = getComputedStyle(scope.current)
     setColors({
       mesh: style.getPropertyValue('--field-material').trim(),
       grid: style.getPropertyValue('--field-accent').trim(),
@@ -182,9 +174,7 @@ export function ResearchInstrument({
           </SceneBoundary>
         )}
         {phase === 'loading' && (
-          <div className="scope-loader" role="status">
-            <img src="/mark.svg" width="28" height="28" alt="" /> Initializing 3D study…
-          </div>
+          <output className="scope-loader">Interactive projection · loading 3D…</output>
         )}
         <span className="scope-hint">
           {phase === 'projection' ? (
@@ -205,7 +195,7 @@ export function ResearchInstrument({
             Touch orbit
           </button>
         )}
-        <p className="sr-only" role="status">
+        <output className="sr-only">
           Torus knot with p {parameters.p} and q {parameters.q}.{' '}
           {phase === 'ready'
             ? 'Interactive 3D model.'
@@ -213,18 +203,19 @@ export function ResearchInstrument({
               ? 'Alternate scientific projection.'
               : ''}{' '}
           {mode === 'solid' ? 'Solid' : 'Wireframe'} surface. {cameraOptions[perspective]} view.
-        </p>
+        </output>
         <CameraButtons execute={execute} />
       </div>
       <div className="scope-control-strip">
-        <div className="scope-mode" role="group" aria-label="Surface rendering">
+        <fieldset className="scope-mode">
+          <legend className="sr-only">Surface rendering</legend>
           <button type="button" aria-pressed={mode === 'solid'} onClick={() => setMode('solid')}>
             <Box size={15} aria-hidden="true" /> Solid
           </button>
           <button type="button" aria-pressed={mode === 'wire'} onClick={() => setMode('wire')}>
             <Grid2X2 size={15} aria-hidden="true" /> Wireframe
           </button>
-        </div>
+        </fieldset>
         <label className="scope-select scope-view">
           <span>View</span>
           <select

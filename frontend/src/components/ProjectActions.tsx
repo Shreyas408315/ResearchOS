@@ -1,5 +1,5 @@
 import { useState, type RefObject } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useProjectCache } from '../lib/projects'
 import { useSession } from '../lib/session'
@@ -8,6 +8,7 @@ import { ProjectDialog, type ProjectAction } from './ProjectDialog'
 
 export function useProjectActions(onDelete?: () => void) {
   const navigate = useNavigate()
+  const { pathname, state } = useLocation()
   const owner = useSession().user!.id
   const updateCache = useProjectCache()
   const [selected, setSelected] = useState<{ action: ProjectAction; opener?: HTMLElement | null }>()
@@ -26,7 +27,9 @@ export function useProjectActions(onDelete?: () => void) {
         if (action.kind === 'create' && project) {
           saveOnboarding(owner, 'complete')
           toast.success('Project created.')
-          navigate('/projects/' + project.id)
+          navigate('/projects/' + project.id, {
+            state: pathname === '/projects' ? state : undefined,
+          })
         } else if (action.kind === 'edit') {
           toast.success('Changes saved.')
         } else if (action.kind === 'delete') {

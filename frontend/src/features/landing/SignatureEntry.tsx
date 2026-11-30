@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import type { ScenePhase } from '../visualization/ResearchInstrument'
 
 const visitKey = 'researchos.entry.v2'
 
-export function useSignatureEntry(phase: ScenePhase) {
+export function useSignatureEntry() {
   const [active, setActive] = useState(
     () => document.documentElement.dataset.signatureEntry === 'pending',
   )
-  const [typeReady, setTypeReady] = useState(false)
+  const reduced = useReducedMotion() === true
   const restoreFocus = useRef(false)
   const finish = useCallback((skipped = false) => {
     restoreFocus.current = skipped || Boolean(document.activeElement?.closest('.signature-entry'))
@@ -31,36 +30,32 @@ export function useSignatureEntry(phase: ScenePhase) {
   useEffect(() => {
     if (!active) return
     let alive = true
-    const deadline = window.setTimeout(() => finish(), 7500)
-    const release = () => {
-      if (alive) setTypeReady(true)
-    }
-    void document.fonts.load('500 1rem "Geist Variable"').then(release, release)
+    const deadline = window.setTimeout(() => finish(), 1250)
+    const firstLook = new Promise<void>((resolve) => window.setTimeout(resolve, reduced ? 0 : 650))
+    void Promise.allSettled([document.fonts.load('500 1rem "Geist Variable"'), firstLook]).then(
+      () => {
+        if (alive) finish()
+      },
+    )
     return () => {
       alive = false
       window.clearTimeout(deadline)
     }
-  }, [active, finish])
-
-  useEffect(() => {
-    if (active && typeReady && phase !== 'loading') finish()
-  }, [active, typeReady, phase, finish])
+  }, [active, finish, reduced])
 
   function focusAfterEntry() {
     if (restoreFocus.current) document.getElementById('main')?.focus({ preventScroll: true })
   }
 
-  return { active, typeReady, finish, focusAfterEntry }
+  return { active, finish, focusAfterEntry }
 }
 
 export function SignatureEntry({
   active,
-  typeReady,
   skip,
   onExit,
 }: {
   active: boolean
-  typeReady: boolean
   skip: () => void
   onExit: () => void
 }) {
@@ -70,14 +65,13 @@ export function SignatureEntry({
       {active && (
         <motion.div
           className="signature-entry field-theme"
-          data-phase={typeReady ? 'scene' : 'assets'}
           initial={false}
           exit={{ opacity: 0, y: reduced ? 0 : -12, pointerEvents: 'none' }}
           transition={{ duration: reduced ? 0 : 0.29, ease: 'easeOut' }}
         >
           <div className="entry-center">
             <div className="entry-optics" aria-hidden="true">
-              <svg viewBox="0 0 440 280" fill="none">
+              <svg viewBox="0 0 440 280" fill="none" aria-hidden="true">
                 <g className="entry-orbits" transform="translate(220 140)">
                   {[0, 1, 2, 3, 4].map((i) => (
                     <ellipse
@@ -99,11 +93,7 @@ export function SignatureEntry({
             <div className="entry-wordmark">
               Research<span>OS</span>
             </div>
-            <p role="status">
-              {typeReady
-                ? 'Rendering the research instrument…'
-                : 'Preparing the ResearchOS interface…'}
-            </p>
+            <output>Opening ResearchOS…</output>
           </div>
           <button className="btn secondary" type="button" onClick={skip}>
             Skip introduction

@@ -5,6 +5,7 @@ import { Brand, Dialog, ThemeToggle } from '../../components/UI'
 
 export const repository = 'https://github.com/Shreyas408315/ResearchOS'
 const links = [
+  { id: 'instrument', text: 'Instrument' },
   { id: 'features', text: 'Research map' },
   { id: 'product', text: 'Product overview' },
 ]

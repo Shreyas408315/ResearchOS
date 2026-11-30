@@ -15,18 +15,10 @@ import { Button } from '../../components/ui/button'
 import ProjectChart from '../../components/ProjectChart'
 import { formatDate } from '../../components/UI'
 import { projectOverview } from '../../lib/projectOverview'
+import { sampleInvestigation } from './samples'
 
 const sampleContent = [
-  {
-    id: 'coasts',
-    name: 'Coastal sediment atlas',
-    area: 'Fieldwork',
-    created: 5,
-    updated: 0,
-    question: 'How does grain size vary along a coastline after seasonal storms?',
-    description:
-      'Catalog sediment samples from three transects. Compare grain size and deposition patterns against local tide records.',
-  },
+  sampleInvestigation,
   {
     id: 'canopy',
     name: 'Canopy temperature study',
@@ -78,6 +70,7 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
   const [selected, setSelected] = useState<string>(projects[0].id)
   const reduced = useReducedMotion()
   const projectTab = useRef<HTMLButtonElement>(null)
+  const detail = useRef<HTMLDivElement>(null)
   const overview = useMemo(() => projectOverview(projects), [projects])
   const term = search.trim().toLowerCase()
   const filtered = projects.filter(
@@ -104,11 +97,13 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
         <div className="chapter-heading">
           <div>
             <p className="research-kicker">Inside the workspace</p>
-            <h2>From open question to organized project.</h2>
+            <h2 id="sample-workspace-title" tabIndex={-1}>
+              Open an investigation.
+            </h2>
           </div>
           <p>
-            Search the sample library, open a project, or switch to the dashboard to see how recent
-            work is summarized.
+            Try the sample library, then switch to Overview to see how recent work comes back into
+            view.
           </p>
         </div>
         <Tabs.Root value={tab} onValueChange={setTab} className="demo-shell signature-demo">
@@ -138,9 +133,9 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
             <div className="signature-list">
               <div className="demo-library-heading">
                 <h3>Project library</h3>
-                <span role="status">
+                <output>
                   {filtered.length} {filtered.length === 1 ? 'project' : 'projects'}
-                </span>
+                </output>
               </div>
               <div className="demo-filters">
                 <ProjectSearch value={search} onChange={setSearch} />
@@ -161,7 +156,13 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
                       <button
                         type="button"
                         aria-pressed={item.id === project.id}
-                        onClick={() => setSelected(item.id)}
+                        onClick={() => {
+                          setSelected(item.id)
+                          if (matchMedia('(max-width: 720px)').matches) {
+                            detail.current?.focus({ preventScroll: true })
+                            detail.current?.scrollIntoView({ block: 'nearest' })
+                          }
+                        }}
                       >
                         <span className="project-symbol">
                           <Folder size={17} aria-hidden="true" />
@@ -192,7 +193,7 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
                 </div>
               )}
             </div>
-            <div className="signature-detail" aria-live="polite">
+            <div ref={detail} tabIndex={-1} className="signature-detail" aria-live="polite">
               {project ? (
                 <motion.article
                   key={project.id}

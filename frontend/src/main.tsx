@@ -8,7 +8,7 @@ import {
   useNavigationType,
 } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import '@fontsource-variable/geist'
 import { Toaster } from 'sonner'
 import './tokens.css'
@@ -26,7 +26,10 @@ import { queryClient, restore } from './lib/session'
 function App() {
   const { pathname } = useLocation()
   const navigation = useNavigationType()
+  const previousPath = useRef('')
   useEffect(() => {
+    if (previousPath.current === pathname) return
+    previousPath.current = pathname
     const title =
       pathname === '/'
         ? 'Research workspace'
@@ -36,11 +39,13 @@ function App() {
             ? 'Account settings'
             : pathname.slice(1).replace(/^./, (s) => s.toUpperCase())
     document.title = title + ' · ResearchOS'
-    const section = pathname === '/' && document.getElementById(window.location.hash.slice(1))
-    if (section) section.scrollIntoView()
-    else window.scrollTo(0, 0)
-    if (navigation !== 'POP')
-      requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }))
+    if (pathname !== '/' || !window.location.hash) window.scrollTo(0, 0)
+    if (navigation !== 'POP') {
+      const frame = requestAnimationFrame(() =>
+        document.getElementById('main')?.focus({ preventScroll: true }),
+      )
+      return () => cancelAnimationFrame(frame)
+    }
   }, [pathname, navigation])
   return (
     <>

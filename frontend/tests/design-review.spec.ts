@@ -54,7 +54,10 @@ test('capture the workspace at the release viewports', async ({ page, request })
   })
   const { access_token } = await login.json()
   for (const [name, description] of [
-    ['Estuary field notes', 'Track seasonal changes in salinity across sampling sites.'],
+    [
+      'Seasonal changes in estuary salinity across upstream and coastal sampling sites',
+      'Track seasonal changes in salinity across sampling sites.',
+    ],
     ['Canopy temperature study', 'Compare temperature readings across shaded and exposed plots.'],
     [
       'Coastal sediment atlas',
