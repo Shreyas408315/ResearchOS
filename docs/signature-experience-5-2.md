@@ -48,7 +48,7 @@ Four home-to-registration cycles removed the canvas each time. Post-collection J
 
 - The TypeScript and Vite production build passed. Vite still reports the upstream Zod annotation notices. Six frontend unit tests passed. Backend regression passed 14 tests on SQLite and 14 on isolated PostgreSQL.
 - Playwright reported 34 passed and eight viewport-specific skips. The suite covered the branded entry, all five poses, featured handoff, context-loss fallback, map, demo, signup, login, onboarding, protected routes, account isolation, project editing and deletion, and request recovery.
-- Edge reported zero violations across 32 targeted axe scans, with keyboard checks in desktop light and mobile dark. Forced colors and reduced motion were also exercised.
+- Edge reported zero violations across 30 targeted axe scans, 15 each in desktop light and mobile dark. The two keyboard verdicts are separate records in the 32-entry results file. Forced colors and reduced motion were also exercised.
 - The review contains 51 public screenshots and 110 signed-in or account-flow screenshots. Captures cover 1920 × 1080, 1440 × 900, 1024 × 768, 768 × 1024, 390 × 844, and 360 × 800. The desktop recording includes forward and reverse scroll, featured selection and the demo. The touch-emulated recording covers the mobile poster, stages, menu and handoff to the sample.
 
 Physical phones, lower-powered devices, other browser engines, and assistive-technology sessions with screen readers remain unverified.
