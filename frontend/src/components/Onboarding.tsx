@@ -70,10 +70,12 @@ export function Onboarding({
         <p className="step-caption">
           Step {index + 1} of {steps.length}
         </p>
-        <h1 id="onboarding-title" ref={heading} tabIndex={-1}>
-          {copy[step].title}
-        </h1>
-        <p>{copy[step].description}</p>
+        <div className="onboarding-step-copy" key={step}>
+          <h1 id="onboarding-title" ref={heading} tabIndex={-1}>
+            {copy[step].title}
+          </h1>
+          <p>{copy[step].description}</p>
+        </div>
         {step === 'welcome' && (
           <div className="onboarding-value">
             <span className="project-symbol"><ScanSearch size={18} aria-hidden="true" /></span>

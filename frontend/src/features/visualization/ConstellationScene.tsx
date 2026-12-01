@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { createRoot, extend, useFrame, useThree } from '@react-three/fiber'
 import {
   AmbientLight,
+  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -16,7 +17,8 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  OctahedronGeometry,
+  IcosahedronGeometry,
+  Path,
   Shape,
   SphereGeometry,
   Vector2,
@@ -29,8 +31,8 @@ import type { FeaturedSampleId } from '../workspace-preview/samples'
 import type { SceneColors, ScenePose } from './constellation'
 
 extend({
-  AmbientLight, BufferAttribute, BufferGeometry, DirectionalLight, Group, LineBasicMaterial,
-  LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, OctahedronGeometry, SphereGeometry,
+  AmbientLight, BoxGeometry, BufferAttribute, BufferGeometry, DirectionalLight, Group, LineBasicMaterial,
+  LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, IcosahedronGeometry, SphereGeometry,
 })
 
 type Point = [number, number, number]
@@ -60,12 +62,17 @@ function loop(radius: number, height: number, stretch: number, tilt = 0) {
 }
 
 const corners: Point[] = [
-  [-1.26, -0.79, 0], [-1.14, -0.91, 0], [1.14, -0.91, 0], [1.26, -0.79, 0],
-  [1.26, 0.56, 0], [0.91, 0.91, 0], [-1.14, 0.91, 0], [-1.26, 0.79, 0],
+  [-1.34, -0.56, 0], [-1.01, -0.88, 0], [1.01, -0.88, 0], [1.34, -0.56, 0],
+  [1.34, 0.56, 0], [1.01, 0.88, 0], [-1.01, 0.88, 0], [-1.34, 0.56, 0],
 ]
 const profile = new Shape(corners.map(([x, y]) => new Vector2(x, y)))
-const folioEdge = segments(corners, true)
-const faceNotch = segments([[0.89, 0.86, 0], [0.89, 0.53, 0], [1.23, 0.53, 0]])
+const frameProfile = profile.clone()
+frameProfile.holes.push(new Path(corners.map(([x, y]) => new Vector2(x * 0.89, y * 0.83)).reverse()))
+const faceNotch = segments([[-1.32, 0.04, 0], [-1.17, 0.04, 0], [-0.99, 0.17, 0], [1.16, 0.17, 0], [1.31, 0.04, 0]])
+const aperture = new Shape(corners.map(([x, y]) => new Vector2(x * 0.58, y * 0.98)))
+aperture.holes.push(new Path(corners.map(([x, y]) => new Vector2(x * 0.50, y * 0.87)).reverse()))
+const machinedEdge = segments(corners.map(([x, y]) => [0.55 * x, 0.94 * y, 0.284]), true)
+const support = segments([[-0.80, 0, 0], [-0.56, 0, 0], [0.56, 0, 0], [0.80, 0, 0]])
 const stamp = segments([[0.82, -0.57, 0], [1.01, -0.57, 0], [1.01, -0.67, 0], [0.82, -0.67, 0]], true)
 const baseAxis = segments([[-3.95, -1.26, 0], [3.95, -1.26, 0]])
 const outerTrack = loop(4.05, -1.26, 0.49)
@@ -109,6 +116,32 @@ function writing(rows: readonly number[], x: number, y: number, leading: number)
 const nameLines = writing([1.28, 0.85], -0.57, 0.53, 0.15)
 const descriptionLines = writing([1.84, 1.36, 1.56, 0.96], -0.94, 0.05, 0.19)
 const nameGuide = writing([1.86], -0.94, 0.26, 0)
+
+function cutaway(outline: Shape, depth: number, bevel: number) {
+  return new ExtrudeGeometry(outline, {
+    depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 1,
+  })
+}
+
+const reliefs: Record<FeaturedSampleId, readonly [position: Point, size: Point, angle: number][]> = {
+  coasts: [
+    [[-0.30, -0.22, 0.191], [1.25, 0.11, 0.09], -0.14],
+    [[0.05, -0.39, 0.215], [1.52, 0.10, 0.14], 0.11],
+    [[0.26, -0.57, 0.247], [1.22, 0.09, 0.20], 0.19],
+  ],
+  canopy: [
+    [[-0.66, -0.36, 0.21], [0.41, 0.38, 0.12], 0],
+    [[0, -0.31, 0.28], [0.41, 0.48, 0.25], 0],
+    [[0.66, -0.36, 0.23], [0.41, 0.38, 0.16], 0],
+  ],
+  citations: [
+    [[-0.91, -0.43, 0.22], [0.15, 0.15, 0.14], 0.78],
+    [[-0.52, -0.12, 0.26], [0.15, 0.15, 0.21], 0.78],
+    [[0.05, -0.49, 0.28], [0.20, 0.20, 0.24], 0.78],
+    [[0.56, -0.15, 0.25], [0.15, 0.15, 0.18], 0.78],
+    [[0.92, -0.42, 0.22], [0.15, 0.15, 0.14], 0.78],
+  ],
+}
 
 const featuredMarks: Record<FeaturedSampleId, Float32Array> = {
   coasts: new Float32Array(Array.from({ length: 3 }, (_, row) => segments(
@@ -172,9 +205,10 @@ function Trace({
 }
 
 function RecordPlate({
-  geometry, colors, part, face, variants,
+  geometry, frame, colors, part, face, variants,
 }: {
   geometry: ExtrudeGeometry
+  frame?: ExtrudeGeometry
   colors: SceneColors
   part: PlateFace
   face?: React.RefObject<MeshStandardMaterial | null>
@@ -188,20 +222,30 @@ function RecordPlate({
           ref={face}
           attach="material-0"
           color={primary ? colors.plate : colors.surface}
-          roughness={primary ? 0.43 : 0.58}
-          metalness={0.16}
+          roughness={primary ? 0.67 : 0.74}
+          metalness={0.05}
         />
-        <meshStandardMaterial attach="material-1" color={colors.guide} roughness={0.33} metalness={0.17} />
+        <meshStandardMaterial attach="material-1" color={colors.guide} roughness={0.49} metalness={0.29} />
       </mesh>
+      {frame && (
+        <mesh geometry={frame} position-z={0.133}>
+          <meshStandardMaterial color={colors.guide} roughness={0.47} metalness={0.35} />
+        </mesh>
+      )}
       <group position-z={0.154}>
-        <Trace data={folioEdge} color={colors.trace} opacity={primary ? 0.76 : 0.44} />
-        <Trace data={faceNotch} color={colors.light} opacity={0.67} />
+        <Trace data={faceNotch} color={colors.light} opacity={primary ? 0.60 : 0.36} />
         {variants ? (
           <group ref={variants}>
             {Object.entries(plateMarks).filter(([id]) => id !== 'name' && id !== 'description')
               .map(([id, data]) => (
-                <group key={id} name={id} visible={id === part}>
-                  <Trace data={data} color={colors.light} opacity={0.83} />
+                <group key={id} name={id} visible={id === part} scale={id === part ? 1 : 0.001}>
+                  <Trace data={data} color={colors.light} opacity={0.74} />
+                  {id !== 'project' && reliefs[id as FeaturedSampleId].map(([position, size, angle], index) => (
+                    <mesh key={index} position={[position[0], position[1], position[2] - 0.154]} rotation-z={angle}>
+                      <boxGeometry args={size} />
+                      <meshStandardMaterial color={colors.guide} roughness={0.55} metalness={0.19} />
+                    </mesh>
+                  ))}
                 </group>
               ))}
           </group>
@@ -232,7 +276,6 @@ function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProp
   const angle = useRef(yaw.get())
   const previewScale = useRef(pose.get() in featuredMarks ? 1 : 0)
   const seedScale = useRef(fieldPoses[pose.get()].seed)
-  const activeSample = useRef<FeaturedSampleId | undefined>(undefined)
   const firstFrame = useRef(false)
   const readyFrame = useRef(0)
   const camera = useThree((state) => state.camera) as OrthographicCamera
@@ -244,15 +287,12 @@ function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProp
     coasts: new Color(colors.plate).lerp(new Color(colors.trace), 0.16),
     canopy: new Color(colors.plate).lerp(new Color(colors.surface), 0.48),
     citations: new Color(colors.plate).lerp(new Color(colors.guide), 0.56),
+    crystal: new Color(colors.plate).lerp(new Color(colors.light), 0.23),
+    collar: new Color(colors.guide).lerp(new Color(colors.light), 0.15),
   }), [colors])
-  const geometry = useMemo(() => new ExtrudeGeometry(profile, {
-    depth: 0.12,
-    bevelEnabled: true,
-    bevelThickness: 0.033,
-    bevelSize: 0.035,
-    bevelSegments: 2,
-    curveSegments: 1,
-  }), [])
+  const geometry = useMemo(() => cutaway(profile, 0.12, 0.025), [])
+  const bezel = useMemo(() => cutaway(frameProfile, 0.045, 0.022), [])
+  const collar = useMemo(() => cutaway(aperture, 0.13, 0.024), [])
 
   const requestFrame = () => {
     if (running.get()) invalidate()
@@ -275,8 +315,10 @@ function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProp
 
   useEffect(() => () => {
     geometry.dispose()
+    bezel.dispose()
+    collar.dispose()
     cancelAnimationFrame(readyFrame.current)
-  }, [geometry])
+  }, [geometry, bezel, collar])
 
   useFrame((_, elapsed) => {
     const delta = Math.min(elapsed, 1 / 30)
@@ -300,25 +342,31 @@ function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProp
     const shelve = revealAt(t, 2.02, 2.93)
     const resume = revealAt(t, 3.04, 3.96)
     const fieldSpread = unfold * (1 - shelve)
+    const elevation = approach(camera.position.y, 2.2 + 1.20 * fieldSpread + 0.85 * shelve - 1.18 * resume)
+    if (camera.position.y !== elevation) {
+      camera.position.y = elevation
+      camera.lookAt(0, 0.08, 0)
+    }
 
     const turn = frame.turn - 0.19 * form + 0.14 * shelve
     const rig = composition.current
     rig.rotation.x = approach(rig.rotation.x, frame.pitch)
-    rig.rotation.y = approach(rig.rotation.y, turn + 0.06 * angle.current)
+    rig.rotation.y = approach(rig.rotation.y, turn + 0.06 * angle.current + 0.20 * unfold - 0.28 * resume)
     rig.position.y = approach(rig.position.y, frame.lift)
     rig.scale.setScalar(approach(rig.scale.x, frame.scale))
     project.current.position.set(-0.57 * shelve * (1 - resume), 0.01 + 0.17 * resume, 0.52 * resume)
     project.current.scale.setScalar(1 - 0.20 * shelve + 0.31 * resume + 0.68 * previewScale.current)
-    project.current.rotation.set(-0.18 * (1 - form) + 0.02, 0.13 - shelve * 0.10 + angle.current, 0)
-    if (frame.sample !== activeSample.current) {
-      activeSample.current = frame.sample
-      for (const layer of variants.current.children) layer.visible = layer.name === (frame.sample ?? 'project')
+    project.current.rotation.set(-0.48 * (1 - form) + 0.10 * resume, 0.13 - shelve * 0.10 + angle.current, -0.15 * (1 - form))
+    for (const layer of variants.current.children) {
+      const amount = approach(layer.scale.x, layer.name === (frame.sample ?? 'project') ? 1 : 0.001, 19)
+      layer.scale.setScalar(amount)
+      layer.visible = amount > 0.08
     }
     const tint = tints[frame.sample ?? 'project']
     const face = plateFace.current.color
     face.setRGB(approach(face.r, tint.r), approach(face.g, tint.g), approach(face.b, tint.b))
     plate.current.visible = form > 0.005
-    plate.current.scale.set(0.28 + 0.72 * form, Math.max(0.008, form), 0.82 + 0.18 * form)
+    plate.current.scale.set(0.49 + 0.51 * form, 0.10 + 0.90 * form, 0.55 + 0.45 * form)
 
     seed.current.position.set(-0.83 * form, 0.27 + 0.34 * form, 0.25 * form)
     seed.current.scale.setScalar(seedScale.current * (1 - form) + 0.18 * form)
@@ -327,18 +375,19 @@ function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProp
     loops.current.visible = form < 0.96
 
     nameField.current.visible = fieldSpread > 0.005
-    nameField.current.position.set(-1.62 * fieldSpread, 0.71 * fieldSpread, -0.55 * fieldSpread)
-    nameField.current.rotation.set(-0.14, -0.27 * fieldSpread, 0.16 * fieldSpread)
+    nameField.current.position.set(-2.06 * fieldSpread, 0.69 * fieldSpread, -0.82 * fieldSpread)
+    nameField.current.rotation.set(-0.20, -0.76 * fieldSpread, 0.28 * fieldSpread)
     nameField.current.scale.set(0.68, 0.34 + 0.21 * fieldSpread, 0.77)
     descriptionField.current.visible = fieldSpread > 0.005
-    descriptionField.current.position.set(1.46 * fieldSpread, -0.48 * fieldSpread, -0.48 * fieldSpread)
-    descriptionField.current.rotation.set(0.03, 0.22 * fieldSpread, -0.14 * fieldSpread)
+    descriptionField.current.position.set(1.94 * fieldSpread, -0.34 * fieldSpread, -0.96 * fieldSpread)
+    descriptionField.current.rotation.set(0.12, 0.66 * fieldSpread, -0.24 * fieldSpread)
     descriptionField.current.scale.set(0.72, 0.67, 0.72)
     connectors.current.visible = fieldSpread > 0.67
 
     library.current.visible = shelve > 0.005
     library.current.scale.set(0.25 + 0.75 * shelve, 0.45 + 0.55 * shelve, 0.12 + 0.88 * shelve)
     library.current.position.set(0, -0.68 * (1 - shelve), -0.39 * resume)
+    library.current.rotation.y = -0.38 * (1 - shelve) + 0.24 * resume
     returning.current.visible = resume > 0.006
     returnGeometry.current?.setDrawRange(0, 2 * Math.ceil(resume * returnTrace.length / 6))
     returnPath.getPoint(resume, endpoint.current.position)
@@ -352,10 +401,10 @@ function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProp
 
   return (
     <>
-      <ambientLight color={colors.light} intensity={0.55} />
-      <directionalLight position={[-3, 4, 6]} color={colors.light} intensity={2.65} />
-      <directionalLight position={[2, 3, -2]} color={colors.trace} intensity={2.4} />
-      <directionalLight position={[4, -1, 2]} color={colors.plate} intensity={0.8} />
+      <ambientLight color={colors.light} intensity={0.40} />
+      <directionalLight position={[-4, 6, 3]} color={colors.light} intensity={3.05} />
+      <directionalLight position={[2, 2, -4]} color={colors.trace} intensity={1.9} />
+      <directionalLight position={[5, -1, 3]} color={colors.plate} intensity={0.55} />
       <group ref={composition}>
         <Trace data={baseAxis} color={colors.guide} opacity={0.26} />
         <Trace data={outerTrack} color={colors.guide} opacity={0.50} />
@@ -375,19 +424,20 @@ function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProp
           ))}
         </group>
         <group ref={project}>
-          <group ref={plate}><RecordPlate geometry={geometry} colors={colors} part="project" face={plateFace} variants={variants} /></group>
+          <group ref={plate}><RecordPlate geometry={geometry} frame={bezel} colors={colors} part="project" face={plateFace} variants={variants} /></group>
           <group ref={seed}>
-            <mesh scale={[1, 1.18, 1]}>
-              <octahedronGeometry args={[0.57, 0]} />
-              <meshStandardMaterial color={colors.plate} emissive={colors.trace} emissiveIntensity={0.42} roughness={0.38} />
+            <mesh scale={[0.85, 1.16, 0.86]}>
+              <icosahedronGeometry args={[0.52, 0]} />
+              <meshStandardMaterial color={tints.crystal} emissive={colors.surface} emissiveIntensity={0.16} roughness={0.59} flatShading />
             </mesh>
+            <mesh geometry={collar} position-z={0.14}>
+              <meshStandardMaterial color={tints.collar} metalness={0.36} roughness={0.46} />
+            </mesh>
+            <Trace data={machinedEdge} color={colors.light} opacity={0.46} />
             <group ref={loops}>
-              <mesh scale={[1.21, 1.43, 1.21]}>
-                <octahedronGeometry args={[0.57, 0]} />
-                <meshBasicMaterial color={colors.light} opacity={0.66} wireframe transparent toneMapped={false} />
-              </mesh>
-              <Trace data={seedTrack} color={colors.light} opacity={0.76} />
-              <Trace data={seedMeridian} color={colors.trace} opacity={0.53} />
+              <Trace data={support} color={colors.light} opacity={0.75} />
+              <Trace data={seedTrack} color={colors.light} opacity={0.54} />
+              <Trace data={seedMeridian} color={colors.trace} opacity={0.37} />
             </group>
           </group>
         </group>

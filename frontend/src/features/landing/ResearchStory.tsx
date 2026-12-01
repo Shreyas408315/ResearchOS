@@ -69,6 +69,8 @@ export function ResearchStory({ onInspect }: { onInspect: (pose: number) => void
           {nodes.map(({ name, x, y, Icon }, index) => (
             <button key={name} type="button" className="map-node" style={{ left: x + '%', top: y + '%' }}
               aria-pressed={selected === index}
+              aria-controls="map-description"
+              data-hub={index === 0 || undefined}
               data-related={edges.some(([a, b]) => (a === active && b === index) || (b === active && a === index)) || undefined}
               onPointerEnter={(event) => { if (event.pointerType !== 'touch') setInspected(index) }}
               onPointerLeave={() => setInspected(null)}
@@ -84,7 +86,7 @@ export function ResearchStory({ onInspect }: { onInspect: (pose: number) => void
           ))}
         </div>
         <aside className="map-detail" aria-label="Selected relationship">
-          <div aria-live="polite" aria-atomic="true">
+          <div id="map-description" aria-live="polite" aria-atomic="true">
             <h3>{detail.name}</h3>
             <p>{detail.detail}</p>
             {view === 'prompts' && <p className="map-prompt-note">These are writing prompts for the project description.</p>}

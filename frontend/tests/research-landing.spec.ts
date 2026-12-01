@@ -340,6 +340,13 @@ test('capture the public story and product at the six release viewports', async 
       const size = viewport.width + 'x' + viewport.height
       await capture.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
       await expect(capture.locator('.constellation-viewport')).toHaveAttribute('data-composition', 'opening')
+      if (viewport.width >= 900) {
+        await capture.locator('.constellation-viewport').evaluate(async (field) => {
+          // Flush the new pose's style before collecting its running compositor transitions.
+          getComputedStyle(field).translate
+          await Promise.allSettled(field.getAnimations().map((animation) => animation.finished))
+        })
+      }
       if (phone) {
         await expect(capture.locator('.hero-poster')).toBeInViewport({ ratio: 0.85 })
         await expect(capture.locator('.signature-editorial').getByRole('link', { name: 'Create workspace' })).toBeInViewport()

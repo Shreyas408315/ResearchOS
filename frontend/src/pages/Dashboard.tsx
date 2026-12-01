@@ -117,16 +117,14 @@ export default function Dashboard() {
                 View projects <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </div>
-            <p>Latest saved change for each recent project.</p>
+            <p>Recently saved projects, newest first.</p>
             <ul className="research-activity">
               {summary.recent.map((project) => (
                 <li key={project.id}>
                   <span className="activity-dot" aria-hidden="true" />
                   <Link to={'/projects/' + project.id}>{project.name}</Link>
                   <p>
-                    {Date.parse(project.created_at) === Date.parse(project.updated_at)
-                      ? 'Created'
-                      : 'Updated'}{' '}
+                    Last saved{' '}
                     <time dateTime={project.updated_at}>{formatDate(project.updated_at)}</time>
                   </p>
                 </li>

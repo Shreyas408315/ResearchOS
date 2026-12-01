@@ -79,7 +79,7 @@ export default function Landing() {
             </div>
           </section>
           <ResearchConstellation stage={story.stage} pinned={story.pinned}
-            mode={story.pinned ? mode : 'projection'} choose={story.choose}
+            mode={story.pinned && story.section === 'instrument' ? mode : 'projection'} choose={story.choose}
             rotate={(direction) => yaw.set(Math.max(-0.65, Math.min(0.65, yaw.get() + direction * 0.28)))} />
           <ResearchStory onInspect={setInspected} />
           <FeaturedProjects onPreview={setSample} onOpen={openSample} />

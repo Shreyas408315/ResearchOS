@@ -80,8 +80,7 @@ export default function ProjectDetail() {
           ) : (
             <div className="detail-empty">
               <p>
-                Start with the question you’re investigating, what you know so far, or the next step
-                you want to take.
+                Add the question you’re investigating and the context you’ll want when you return.
               </p>
               <Button size="sm" variant="outline" onClick={edit}>
                 Add a description
