@@ -383,10 +383,14 @@ test('capture the public story and product at the six release viewports', async 
       await capture.waitForTimeout(420)
       await capture.screenshot({ path: path.join(dir, size + '-navigation.png') })
       await capture.keyboard.press('Escape')
-      await capture.locator('#product').screenshot({ path: path.join(dir, size + '-workspace.png'), style: captureSectionStyle })
+      await expect(capture.getByRole('dialog', { name: 'Explore ResearchOS' })).toBeHidden()
+      const product = capture.locator('#product')
+      await product.evaluate((element) => element.scrollIntoView({ behavior: 'instant' }))
+      await expect(capture.locator('.constellation-viewport')).toHaveAttribute('data-visible', 'false')
+      await product.screenshot({ path: path.join(dir, size + '-workspace.png'), style: captureSectionStyle })
       if (viewport.width === 1440) {
         await capture.getByRole('tab', { name: 'Overview' }).click()
-        await capture.locator('#product').screenshot({ path: path.join(dir, size + '-dashboard.png'), style: captureSectionStyle })
+        await product.screenshot({ path: path.join(dir, size + '-dashboard.png'), style: captureSectionStyle })
       }
     } finally {
       await context.close()

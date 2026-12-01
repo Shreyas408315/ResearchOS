@@ -12,9 +12,15 @@ function FinderDialog({ close, opener }: { close: () => void; opener: HTMLButton
   const list = useRef<HTMLUListElement>(null)
   const query = useProjects()
   const term = search.trim().toLocaleLowerCase()
+  const rank = (name: string) => {
+    const normalized = name.toLocaleLowerCase()
+    if (normalized === term) return 3
+    if (normalized.startsWith(term)) return 2
+    return normalized.includes(term) ? 1 : 0
+  }
   const results = [...(query.data ?? [])]
     .filter(({ name, description }) => (name + ' ' + description).toLocaleLowerCase().includes(term))
-    .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
+    .sort((a, b) => rank(b.name) - rank(a.name) || Date.parse(b.updated_at) - Date.parse(a.updated_at))
   const view = { libraryView: { search, days: 0, order: 'updated' } }
   const visible = results.slice(0, 6)
 
@@ -62,7 +68,10 @@ function FinderDialog({ close, opener }: { close: () => void; opener: HTMLButton
                   <li key={project.id}>
                     <Link to={'/projects/' + project.id} state={view} onClick={close}>
                       <Folder size={17} aria-hidden="true" />
-                      <span>{project.name}</span>
+                      <span className="finder-result-copy">
+                        <strong>{project.name}</strong>
+                        {project.description && <small>{project.description}</small>}
+                      </span>
                       <time dateTime={project.updated_at}>{formatDate(project.updated_at)}</time>
                     </Link>
                   </li>

@@ -21,9 +21,9 @@ function Plate({ x, y, scale, rotation = 0, part, study }: Placement) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${rotation}) scale(${scale})`}>
       <path className={part === 'project' ? 'projection-sheet projection-primary' : 'projection-sheet'}
-        d="M-70-29l19-20H51l19 20v58L51 49H-51l-19-20Z" />
-      <path className="projection-bevel" d="M-70 29l19 20H51l19-20v7L51 56H-51l-19-20z" />
-      <path className="projection-marks" d="M-61-24l15-16H46l15 16v48L46 40H-46l-15-16zM-54-7H54M-71-10h9m124 0h9" />
+        d="M-70-25l24-24H52l18 19v51L42 49H-51l-19-20Z" />
+      <path className="projection-bevel" d="M-70 29l19 20H42l28-28v7L42 56H-51l-19-20z" />
+      <path className="projection-marks" d="M-61 23v-45l19-19H46l15 16v43L38 41h-84M-54-7H54" />
       {part !== 'description' && <path className="projection-marks" d="M-38-30h70m-70 10h48" />}
       {part !== 'name' && <path className="projection-marks" d={study ? studyMarks[study] : 'M-52 4h92m-92 10h72m-72 10h54'} />}
       {part === 'project' && <path className="projection-seed" d="m-49-31 5 3v6l-5 3-5-3v-6z" />}
@@ -60,13 +60,13 @@ export function ConstellationProjection({
       <g className="projection-track">
         <ellipse cx="300" cy="219" rx="235" ry="55" transform="rotate(8 300 219)" />
         <ellipse cx="300" cy="219" rx="193" ry="40" transform="rotate(8 300 219)" />
-        <path className="projection-axis" d="M73 183l449 68M107 253l410-80M151 264l359-71" />
+        <path className="projection-axis" d="M73 183l449 68" />
       </g>
       {stage === 0 ? (
         <g className="projection-seed">
-          <ellipse cx="300" cy="135" rx="107" ry="33" transform="rotate(15 300 135)" />
-          <ellipse cx="300" cy="135" rx="86" ry="32" transform="rotate(-31 300 135)" />
-          <path className="projection-collar" d="M238 89l31-37h62l31 37v82l-31 37h-62l-31-37zm12 5v72l25 30h50l25-30V94l-25-30h-50z" fillRule="evenodd" />
+          <ellipse cx="300" cy="135" rx="108" ry="35" transform="rotate(-22 300 135)" />
+          <path className="projection-collar" d="M337 76l-25-25h-39l-43 43v76l39 39h62l44-44v-48h-15v42l-35 35h-50l-30-30V100l34-34h27l20 20z" />
+          <path className="projection-marks" d="M329 76l-20-19h-34l-39 39v72l36 35h56l41-40v-39" />
           <polygon points="300,80 335,105 340,149 300,177 266,148 265,108" fill={`url(#${gradient})`} />
           <polygon className="projection-relief" points="300,80 312,122 340,149 300,177 283,143 265,108" />
           <polyline points="265,108 312,122 335,105 300,80 283,143 266,148 300,177 312,122 340,149" />
@@ -76,7 +76,7 @@ export function ConstellationProjection({
         <>
           {stage === 2 && (
             <>
-              <path className="projection-marks" d="m190 103 91 34m50 24 87 33" />
+              <path className="projection-marks" d="m186 124 43 4 47 23m50 12 38 21h69" />
               <Plate x={209} y={118} scale={0.82} rotation={-21} part="name" />
               <Plate x={398} y={163} scale={0.86} rotation={19} part="description" />
             </>

@@ -145,11 +145,6 @@ html[data-signature-entry='pending'] {
   fill: none;
   vector-effect: non-scaling-stroke;
 }
-.map-orbits {
-  stroke: var(--field-divider);
-  stroke-width: 1;
-  stroke-dasharray: 2 6;
-}
 .map-edge-base {
   stroke: var(--field-control);
   opacity: 0.56;

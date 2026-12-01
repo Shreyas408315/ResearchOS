@@ -792,7 +792,11 @@
 }
 
 .project-document {
-  max-width: 68rem;
+  --brief-inset: clamp(1.2rem, 3.3vw, 2.5rem);
+  max-width: 65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
 }
 
 .project-masthead {
@@ -800,9 +804,9 @@
   justify-content: space-between;
   align-items: flex-end;
   gap: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  padding: clamp(1.2rem, 3.3vw, 2.45rem);
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  padding: var(--brief-inset);
 }
 
 .project-kind {
@@ -822,17 +826,17 @@
 }
 
 .project-masthead {
-  border-inline-start: 3px solid var(--accent);
   background: var(--surface-subtle);
   align-items: center;
 }
 
 .project-document .detail-context {
-  min-height: 13rem;
-  padding: clamp(1.1rem, 3vw, 2rem);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
 }
 
-.project-return { margin-top: var(--space-5); }
+.project-return { margin: 0 var(--brief-inset) var(--brief-inset); }
 
 .project-masthead > div:first-child {
   min-width: 0;
@@ -856,7 +860,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.4fr);
   align-items: start;
   gap: clamp(1.1rem, 3.6vw, 3.2rem);
-  margin-top: var(--space-6);
+  padding: var(--brief-inset);
 }
 
 .detail-context,
@@ -1221,6 +1225,18 @@
 }
 .finder-results svg { color: var(--action-primary); }
 .finder-results time { color: var(--text-secondary); font-size: var(--type-meta); }
+.finder-result-copy { display: grid; gap: var(--space-1); min-width: 0; }
+.finder-result-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: var(--type-meta);
+}
+.creation-chart .chart-quiet {
+  margin-block: var(--space-4) var(--space-2);
+  color: var(--text-secondary);
+}
 
 .filter-chip {
   display: inline-flex;

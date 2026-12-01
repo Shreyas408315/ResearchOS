@@ -62,23 +62,26 @@ function loop(radius: number, height: number, stretch: number, tilt = 0) {
 }
 
 const corners: Point[] = [
-  [-1.34, -0.56, 0], [-1.01, -0.88, 0], [1.01, -0.88, 0], [1.34, -0.56, 0],
-  [1.34, 0.56, 0], [1.01, 0.88, 0], [-1.01, 0.88, 0], [-1.34, 0.56, 0],
+  [-1.34, -0.56, 0], [-1.02, -0.88, 0], [0.83, -0.88, 0], [1.34, -0.37, 0],
+  [1.34, 0.55, 0], [1.02, 0.88, 0], [-0.93, 0.88, 0], [-1.34, 0.47, 0],
 ]
 const profile = new Shape(corners.map(([x, y]) => new Vector2(x, y)))
 const frameProfile = profile.clone()
 frameProfile.holes.push(new Path(corners.map(([x, y]) => new Vector2(x * 0.89, y * 0.83)).reverse()))
-const faceNotch = segments([[-1.32, 0.04, 0], [-1.17, 0.04, 0], [-0.99, 0.17, 0], [1.16, 0.17, 0], [1.31, 0.04, 0]])
-const aperture = new Shape(corners.map(([x, y]) => new Vector2(x * 0.58, y * 0.98)))
-aperture.holes.push(new Path(corners.map(([x, y]) => new Vector2(x * 0.50, y * 0.87)).reverse()))
-const machinedEdge = segments(corners.map(([x, y]) => [0.55 * x, 0.94 * y, 0.284]), true)
-const support = segments([[-0.80, 0, 0], [-0.56, 0, 0], [0.56, 0, 0], [0.80, 0, 0]])
+const faceNotch = segments([[-1.11, -0.38, 0], [-1.11, 0.30, 0], [-0.83, 0.59, 0], [0.87, 0.59, 0]])
+const jaws: Point[] = [
+  [0.46, 0.75, 0], [0.20, 1.01, 0], [-0.40, 1.01, 0], [-0.82, 0.59, 0],
+  [-0.82, -0.48, 0], [-0.40, -0.90, 0], [0.28, -0.90, 0], [0.79, -0.39, 0],
+  [0.79, 0.15, 0], [0.61, 0.15, 0], [0.61, -0.32, 0], [0.20, -0.72, 0],
+  [-0.31, -0.72, 0], [-0.64, -0.38, 0], [-0.64, 0.50, 0], [-0.33, 0.82, 0],
+  [0.13, 0.82, 0], [0.30, 0.65, 0],
+]
+const aperture = new Shape(jaws.map(([x, y]) => new Vector2(x, y)))
+const machinedEdge = segments(jaws.slice(0, 9).map(([x, y]) => [x * 0.94, y * 0.95, 0.298]))
 const stamp = segments([[0.82, -0.57, 0], [1.01, -0.57, 0], [1.01, -0.67, 0], [0.82, -0.67, 0]], true)
-const baseAxis = segments([[-3.95, -1.26, 0], [3.95, -1.26, 0]])
 const outerTrack = loop(4.05, -1.26, 0.49)
 const innerTrack = loop(3.48, -1.26, 0.47)
-const seedTrack = loop(1.36, 0, 0.75, 0.53)
-const seedMeridian = loop(1.00, 0, 0.88, -0.62)
+const seedTrack = loop(1.17, 0.06, 0.80, 0.74)
 const calibration = new Float32Array(Array.from({ length: 32 }, (_, index) => {
   const angle = index * Math.PI / 16
   const length = index % 4 === 0 ? 0.16 : 0.075
@@ -88,6 +91,7 @@ const calibration = new Float32Array(Array.from({ length: 32 }, (_, index) => {
     Math.cos(angle) * (outer - length), -1.26, Math.sin(angle) * (outer - length) * 0.49,
   ]
 }).flat())
+const outerDatum = new Float32Array([...outerTrack, ...calibration])
 
 const archive = [
   { id: 'coasts', position: [-3, 0.10, -1.33], angle: 0.35, scale: 0.67 },
@@ -95,7 +99,10 @@ const archive = [
   { id: 'citations', position: [3.05, -0.21, -0.63], angle: -0.35, scale: 0.58 },
 ] satisfies { id: FeaturedSampleId; position: Point; angle: number; scale: number }[]
 const indexRail = segments([[-3.8, -1.06, -1.79], [-2.8, -1.06, -1.21], [2.15, -1.06, -1.05], [3.85, -1.06, -1.94]])
-const contextLinks = segments([[-1.45, 0.69, -0.38], [-0.75, 0.41, 0.08], [0.72, 0.22, 0.08], [1.48, -0.37, -0.37]])
+const contextLinks = new Float32Array([
+  ...segments([[-2.05, 0.43, -0.82], [-1.57, 0.43, -0.58], [-1.12, 0.25, 0.02]]),
+  ...segments([[1.10, -0.23, 0.01], [1.58, -0.53, -0.59], [2.10, -0.53, -0.96]]),
+])
 const returnPath = new CubicBezierCurve3(
   new Vector3(-3.38, -1.09, -1.11),
   new Vector3(-3.9, -1.24, 1.9),
@@ -177,10 +184,10 @@ const plateMarks: Record<PlateFace, Float32Array> = {
 const fieldPoses: Record<ScenePose, {
   turn: number; pitch: number; lift: number; scale: number; seed: number; sample?: FeaturedSampleId
 }> = {
-  opening: { turn: 0.28, pitch: -0.10, lift: 0.25, scale: 1.04, seed: 1.67 },
+  opening: { turn: 0.12, pitch: -0.07, lift: 0.20, scale: 1.13, seed: 1.83 },
   story: { turn: 0.08, pitch: 0, lift: 0.05, scale: 1, seed: 1.47 },
   map: { turn: -0.32, pitch: -0.10, lift: 0.12, scale: 0.93, seed: 1.35 },
-  menu: { turn: -0.42, pitch: -0.19, lift: 0.26, scale: 1.02, seed: 1.4 },
+  menu: { turn: -0.42, pitch: -0.23, lift: 0.38, scale: 1.12, seed: 1.4 },
   coasts: { turn: 0.10, pitch: 0.15, lift: 0.25, scale: 1.02, seed: 1.32, sample: 'coasts' },
   canopy: { turn: -0.37, pitch: -0.16, lift: 0.3, scale: 1.01, seed: 1.32, sample: 'canopy' },
   citations: { turn: 0.42, pitch: 0.04, lift: 0.25, scale: 1, seed: 1.32, sample: 'citations' },
@@ -222,7 +229,7 @@ function RecordPlate({
           ref={face}
           attach="material-0"
           color={primary ? colors.plate : colors.surface}
-          roughness={primary ? 0.67 : 0.74}
+          roughness={primary ? 0.71 : 0.81}
           metalness={0.05}
         />
         <meshStandardMaterial attach="material-1" color={colors.guide} roughness={0.49} metalness={0.29} />
@@ -328,7 +335,7 @@ function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProp
     const targetAngle = currentPose === 'story' ? yaw.get() : 0
     let moving = false
     function approach(value: number, target: number, speed = 15) {
-      if (Math.abs(value - target) < 0.001) return target
+      if (!firstFrame.current || Math.abs(value - target) < 0.0025) return target
       moving = true
       return MathUtils.damp(value, target, speed, delta)
     }
@@ -337,12 +344,14 @@ function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProp
     seedScale.current = approach(seedScale.current, frame.seed)
     previewScale.current = approach(previewScale.current, frame.sample ? 1 : 0)
     const t = level.current
-    const form = revealAt(t, 0.06, 0.95)
-    const unfold = revealAt(t, 1.05, 1.96)
+    const form = revealAt(t, 0.04, 0.94)
+    const unfold = revealAt(t, 1.02, 1.97)
     const shelve = revealAt(t, 2.02, 2.93)
     const resume = revealAt(t, 3.04, 3.96)
     const fieldSpread = unfold * (1 - shelve)
-    const elevation = approach(camera.position.y, 2.2 + 1.20 * fieldSpread + 0.85 * shelve - 1.18 * resume)
+    const nameSpread = revealAt(t, 1.00, 1.74) * (1 - shelve)
+    const descriptionSpread = revealAt(t, 1.22, 1.98) * (1 - shelve)
+    const elevation = approach(camera.position.y, 1.96 + 1.03 * fieldSpread + 0.95 * shelve - 1.21 * resume)
     if (camera.position.y !== elevation) {
       camera.position.y = elevation
       camera.lookAt(0, 0.08, 0)
@@ -366,23 +375,25 @@ function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProp
     const face = plateFace.current.color
     face.setRGB(approach(face.r, tint.r), approach(face.g, tint.g), approach(face.b, tint.b))
     plate.current.visible = form > 0.005
-    plate.current.scale.set(0.49 + 0.51 * form, 0.10 + 0.90 * form, 0.55 + 0.45 * form)
+    plate.current.position.x = -0.40 * (1 - form)
+    plate.current.scale.set(0.40 + 0.60 * form, 0.40 + 0.60 * form, 0.55 + 0.45 * form)
 
     seed.current.position.set(-0.83 * form, 0.27 + 0.34 * form, 0.25 * form)
     seed.current.scale.setScalar(seedScale.current * (1 - form) + 0.18 * form)
-    seed.current.rotation.set(0.22 * form, 0.38 + 0.42 * form, 0.13)
+    seed.current.rotation.set(0.22 * form, 0.19 + 0.50 * form, -0.23 + 0.36 * form)
     loops.current.scale.setScalar(1 - 0.94 * form)
     loops.current.visible = form < 0.96
 
-    nameField.current.visible = fieldSpread > 0.005
-    nameField.current.position.set(-2.06 * fieldSpread, 0.69 * fieldSpread, -0.82 * fieldSpread)
-    nameField.current.rotation.set(-0.20, -0.76 * fieldSpread, 0.28 * fieldSpread)
-    nameField.current.scale.set(0.68, 0.34 + 0.21 * fieldSpread, 0.77)
-    descriptionField.current.visible = fieldSpread > 0.005
-    descriptionField.current.position.set(1.94 * fieldSpread, -0.34 * fieldSpread, -0.96 * fieldSpread)
-    descriptionField.current.rotation.set(0.12, 0.66 * fieldSpread, -0.24 * fieldSpread)
-    descriptionField.current.scale.set(0.72, 0.67, 0.72)
-    connectors.current.visible = fieldSpread > 0.67
+    nameField.current.visible = nameSpread > 0.005
+    nameField.current.position.set(-2.06 * nameSpread, 0.58 * nameSpread, -0.40 - 0.42 * nameSpread)
+    nameField.current.rotation.set(-0.13, -0.69 * nameSpread, 0.22 * nameSpread)
+    nameField.current.scale.set(0.68, 0.34 + 0.21 * nameSpread, 0.77)
+    descriptionField.current.visible = descriptionSpread > 0.005
+    descriptionField.current.position.set(2.10 * descriptionSpread, -0.37 * descriptionSpread, -0.42 - 0.54 * descriptionSpread)
+    descriptionField.current.rotation.set(0.11, 0.55 * descriptionSpread, -0.16 * descriptionSpread)
+    descriptionField.current.scale.set(0.72, 0.56 + 0.11 * descriptionSpread, 0.72)
+    connectors.current.visible = fieldSpread > 0.5
+    connectors.current.scale.set(MathUtils.lerp(0.5, 1, fieldSpread), 1, 1)
 
     library.current.visible = shelve > 0.005
     library.current.scale.set(0.25 + 0.75 * shelve, 0.45 + 0.55 * shelve, 0.12 + 0.88 * shelve)
@@ -401,15 +412,13 @@ function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProp
 
   return (
     <>
-      <ambientLight color={colors.light} intensity={0.40} />
-      <directionalLight position={[-4, 6, 3]} color={colors.light} intensity={3.05} />
-      <directionalLight position={[2, 2, -4]} color={colors.trace} intensity={1.9} />
-      <directionalLight position={[5, -1, 3]} color={colors.plate} intensity={0.55} />
+      <ambientLight color={colors.light} intensity={0.56} />
+      <directionalLight position={[-3, 5, 4]} color={colors.light} intensity={2.85} />
+      <directionalLight position={[2, 2, -4]} color={colors.trace} intensity={2.2} />
+      <directionalLight position={[5, -1, 3]} color={colors.light} intensity={0.65} />
       <group ref={composition}>
-        <Trace data={baseAxis} color={colors.guide} opacity={0.26} />
-        <Trace data={outerTrack} color={colors.guide} opacity={0.50} />
+        <Trace data={outerDatum} color={colors.guide} opacity={0.49} />
         <Trace data={innerTrack} color={colors.trace} opacity={0.22} />
-        <Trace data={calibration} color={colors.trace} opacity={0.39} />
         <group ref={connectors}>
           <Trace data={contextLinks} color={colors.trace} opacity={0.71} />
         </group>
@@ -428,16 +437,15 @@ function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProp
           <group ref={seed}>
             <mesh scale={[0.85, 1.16, 0.86]}>
               <icosahedronGeometry args={[0.52, 0]} />
-              <meshStandardMaterial color={tints.crystal} emissive={colors.surface} emissiveIntensity={0.16} roughness={0.59} flatShading />
+              <meshStandardMaterial color={tints.crystal} roughness={0.53} flatShading />
             </mesh>
             <mesh geometry={collar} position-z={0.14}>
-              <meshStandardMaterial color={tints.collar} metalness={0.36} roughness={0.46} />
+              <meshStandardMaterial attach="material-0" color={tints.collar} metalness={0.28} roughness={0.48} />
+              <meshStandardMaterial attach="material-1" color={colors.plate} metalness={0.22} roughness={0.68} />
             </mesh>
-            <Trace data={machinedEdge} color={colors.light} opacity={0.46} />
+            <Trace data={machinedEdge} color={colors.light} opacity={0.57} />
             <group ref={loops}>
-              <Trace data={support} color={colors.light} opacity={0.75} />
-              <Trace data={seedTrack} color={colors.light} opacity={0.54} />
-              <Trace data={seedMeridian} color={colors.trace} opacity={0.37} />
+              <Trace data={seedTrack} color={colors.light} opacity={0.42} />
             </group>
           </group>
         </group>

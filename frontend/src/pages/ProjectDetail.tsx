@@ -57,13 +57,13 @@ export default function ProjectDetail() {
   }
   const edit = () => open({ kind: 'edit', project })
   return (
-    <article className="project-document">
+    <article className="project-document" aria-labelledby="project-name">
       <header className="project-masthead">
         <div>
           <p className="project-kind">
-            <Folder size={17} aria-hidden="true" /> Investigation
+            <Folder size={17} aria-hidden="true" /> Project brief
           </p>
-          <h1>{project.name}</h1>
+          <h1 id="project-name">{project.name}</h1>
         </div>
         <div className="actions">
           <Button variant="outline" className="project-edit" onClick={edit}>
@@ -89,7 +89,7 @@ export default function ProjectDetail() {
           )}
         </section>
         <aside className="detail-meta" aria-labelledby="project-metadata">
-          <h2 id="project-metadata">Project details</h2>
+          <h2 id="project-metadata">Project history</h2>
           <dl>
             <div>
               <dt>Created</dt>
@@ -98,7 +98,7 @@ export default function ProjectDetail() {
               </dd>
             </div>
             <div>
-              <dt>Last updated</dt>
+              <dt>Last saved</dt>
               <dd>
                 <time dateTime={project.updated_at}>{formatDate(project.updated_at)}</time>
               </dd>

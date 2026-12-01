@@ -9,7 +9,7 @@ export default function ProjectChart({ days }: { days: ProjectDay[] }) {
         <strong>Projects created</strong>
         <span>Last 7 days</span>
       </figcaption>
-      <div
+      {total > 0 ? <div
         className="plot"
         role="img"
         aria-label={days
@@ -29,9 +29,10 @@ export default function ProjectChart({ days }: { days: ProjectDay[] }) {
             <span>{day.toLocaleDateString(undefined, { weekday: 'short' })}</span>
           </div>
         ))}
-      </div>
-      <p>
-        {total} {total === 1 ? 'project' : 'projects'} created in the last 7 days
+      </div> : null}
+      <p className={total === 0 ? 'chart-quiet' : undefined}>
+        {total === 0 ? 'No projects were created in the last 7 days.'
+          : `${total} ${total === 1 ? 'project' : 'projects'} created in the last 7 days`}
       </p>
     </figure>
   )

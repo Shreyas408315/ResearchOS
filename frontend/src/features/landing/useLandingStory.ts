@@ -29,6 +29,7 @@ export function useLandingStory(main: RefObject<HTMLElement | null>) {
     let points: { id: LandingSection; top: number }[] = []
     let lastSection: LandingSection | undefined
     let lastFrame = -1
+    let measurement = 0
 
     function update() {
       // The header and section opening have passed before the backdrop changes pose.
@@ -69,22 +70,31 @@ export function useLandingStory(main: RefObject<HTMLElement | null>) {
       setPinned(query.matches)
     }
 
-    const observer = new ResizeObserver(measure)
+    function scheduleMeasure() {
+      if (measurement) return
+      measurement = requestAnimationFrame(() => {
+        measurement = 0
+        measure()
+      })
+    }
+
+    const observer = new ResizeObserver(scheduleMeasure)
     observer.observe(page)
     elements.forEach(({ element }) => observer.observe(element))
     query.addEventListener('change', preferenceChanged)
     window.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', measure)
+    window.addEventListener('resize', scheduleMeasure)
     const destination = sectionFromHash()
     if (destination !== 'top') {
       document.getElementById(destination)?.scrollIntoView({ behavior: 'instant' })
     }
     measure()
     return () => {
+      cancelAnimationFrame(measurement)
       observer.disconnect()
       query.removeEventListener('change', preferenceChanged)
       window.removeEventListener('scroll', update)
-      window.removeEventListener('resize', measure)
+      window.removeEventListener('resize', scheduleMeasure)
     }
   }, [main, progress])
 

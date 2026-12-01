@@ -131,6 +131,8 @@ test('register, resume setup, manage projects, and restore the session', async (
   await finder.getByRole('searchbox').fill('Initial observations')
   const found = finder.getByRole('link', { name: /Spectral catalog/ })
   await expect(found).toBeVisible()
+  await expect(found).toContainText('Initial observations')
+  await accessible(page)
   await page.keyboard.press('ArrowDown')
   await expect(found).toBeFocused()
   await page.keyboard.press('ArrowUp')
@@ -147,6 +149,7 @@ test('register, resume setup, manage projects, and restore the session', async (
   await page.getByLabel('Sort projects').selectOption('name')
   await page.getByRole('link', { name: 'Spectral catalog', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Spectral catalog' })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'Project history' })).toContainText('Last saved')
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).getByText('Spectral catalog')).toHaveAttribute('aria-current', 'page')
   await page
     .getByRole('navigation', { name: 'Breadcrumb' })
