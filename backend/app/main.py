@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -8,15 +9,39 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1.router import router
+from app.core.config import settings
 from app.core.dependencies import DB
+from app.services.ai.gateway import Gateway
+from app.services.ai.providers.gemini import GeminiProvider
 
 logger = logging.getLogger("uvicorn.error")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    config = settings()
+    provider = None
+    if (
+        config.ai_gateway_enabled
+        and config.gemini_api_key
+        and any(primary for primary, _ in config.gemini_models.values())
+    ):
+        provider = GeminiProvider(config.gemini_api_key.get_secret_value())
+    app.state.ai_gateway = Gateway(config, provider)
+    try:
+        yield
+    finally:
+        if provider is not None:
+            await provider.aclose()
+
+
 app = FastAPI(
     title="ResearchOS API",
     version="0.1.0",
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
     redoc_url=None,
+    lifespan=lifespan,
 )
 app.include_router(router)
 
