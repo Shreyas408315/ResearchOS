@@ -24,6 +24,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public code?: string,
+    public requestId?: string,
   ) {
     super(message)
   }
@@ -52,6 +54,13 @@ export async function request<T>(
     throw new ApiError(0, 'Connection lost. Check your connection and try again.')
   }
   if (!response.ok) {
+    if (path === '/ai/generate') {
+      const body = await response.clone().json().catch(() => null)
+      if (typeof body?.request_id === 'string' && typeof body.error?.code === 'string' &&
+          typeof body.error?.message === 'string') {
+        throw new ApiError(response.status, body.error.message, body.error.code, body.request_id)
+      }
+    }
     if (response.status >= 500) {
       throw new ApiError(
         response.status,

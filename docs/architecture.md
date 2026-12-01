@@ -30,3 +30,7 @@ The dashboard derives counts, seven browser-local calendar buckets and recent pr
 Protected calls use `Authorization: Bearer <token>`. Login, refresh and logout require `X-ResearchOS-Request: 1`. The refresh cookie uses HttpOnly, SameSite Strict and the `/api/v1/auth` path. HTTPS deployments enable `COOKIE_SECURE`. The access token lives in browser memory. The API resolves its session and active user on each protected request. Refresh uses atomic replacement, and logout invalidates the session immediately.
 
 Validation returns 422 with field, message and type. Authentication and conflict cases use 401, 403, 404 or 409 as applicable. API responses use `Cache-Control: no-store`. Authentication event logging uses a generic message. Keep credentials, cookie values, request bodies and database parameters out of operational logs. [Local setup and API reference](../README.md).
+
+## Phase 2 gateway
+
+`POST /api/v1/ai/generate` is an authenticated text-generation boundary. The async gateway uses a server-owned task map and one Gemini client per backend lifespan. Project name and description are included only after explicit opt-in and owner validation. Usage and optional quota reservations live in the PostgreSQL tables introduced by `0002_ai_usage`. No transaction remains open during model generation. The frontend has a typed integration through the existing authenticated request wrapper. [Gateway implementation details](phase-2-ai-gateway.md).

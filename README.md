@@ -4,6 +4,8 @@ ResearchOS gives each researcher a private place to save an investigation, keep 
 
 [Phase 1 release report](docs/phase-1-release.md) · [Architecture](docs/architecture.md) · [Design system](docs/design-system.md) · [Phase 2 handoff](docs/phase-2-handoff.md)
 
+Phase 2 adds an optional backend-only Gemini gateway. Set a Gemini API key and server-owned models in the ignored local `.env` to enable generation. The app and all Phase 1 routes work without Gemini credentials. [Gateway configuration, API and testing](docs/phase-2-ai-gateway.md).
+
 ## Run with Docker
 
 Install Docker with Compose and start the engine. Use Python 3 to generate local credentials, or set them manually as described below. From the repository root, run the following commands.
@@ -131,6 +133,7 @@ Requests use JSON. Include `Authorization: Bearer <access_token>` for protected 
 | GET | `/api/v1/auth/me` | 200, current user. |
 | GET, POST | `/api/v1/projects` | 200, own projects ordered by update time, or 201 for creation. |
 | GET, PATCH, DELETE | `/api/v1/projects/{project_id}` | 200 for read/update, 204 for deletion. |
+| POST | `/api/v1/ai/generate` | 200 with text and optional usage and cost measurements. Requires authentication and a configured Gemini route. |
 | GET | `/health`, `/api/v1/health` | 200 when the API can query PostgreSQL, 503 when unavailable. Use backend port 8000 for `/health`. |
 
 Project creation requires a nonblank name of up to 160 characters. Descriptions accept up to 4,000 characters. PATCH accepts either field. Registration passwords must be 12–128 characters. Errors use 401 for invalid authentication, 403 for missing session request headers, 404 for unavailable projects, 409 for duplicate email and 422 for invalid input.
