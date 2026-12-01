@@ -1,105 +1,118 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LibraryBig, ScanSearch, ShieldCheck, Layers3, PanelTop } from 'lucide-react'
-import OrbitalPlate from '../components/OrbitalPlate'
-import { Brand, ThemeToggle } from '../components/UI'
+import { ArrowDown, ArrowRight, Github } from 'lucide-react'
+import { MotionConfig, useMotionValue } from 'motion/react'
+import { Brand } from '../components/UI'
+import { LandingNav, repository } from '../features/landing/LandingNav'
+import { FeaturedProjects } from '../features/landing/FeaturedProjects'
+import { ResearchStory } from '../features/landing/ResearchStory'
+import { SignatureEntry, useSignatureEntry } from '../features/landing/SignatureEntry'
+import { ResearchConstellation, type RendererMode } from '../features/visualization/ResearchConstellation'
+import { ConstellationProjection } from '../features/visualization/ConstellationProjection'
+import { ConstellationField } from '../features/visualization/ConstellationField'
+import { WorkspacePreview } from '../features/workspace-preview/WorkspacePreview'
+import { sampleInvestigation, type FeaturedSampleId } from '../features/workspace-preview/samples'
+import { useLandingStory } from '../features/landing/useLandingStory'
 import { useSession } from '../lib/session'
-
-const features = [
-  {
-    Icon: LibraryBig,
-    name: 'Project library',
-    text: 'Give every investigation a home. Keep project names, descriptions, and updates together.',
-  },
-  {
-    Icon: ScanSearch,
-    name: 'Workspace overview',
-    text: 'Pick up where you left off with recent projects and a searchable view of your library.',
-  },
-  {
-    Icon: ShieldCheck,
-    name: 'Private by design',
-    text: 'Your projects belong to your account. Sign in securely to access and manage your research.',
-  },
-]
+import '../features/landing/landing.css'
+import '../features/landing/signature.css'
+import '../features/landing/constellation.css'
 
 export default function Landing() {
   const { user } = useSession()
+  const main = useRef<HTMLElement>(null)
+  const story = useLandingStory(main)
+  const [mode, setMode] = useState<RendererMode>('loading')
+  const entry = useSignatureEntry(!story.pinned || mode !== 'loading')
+  const yaw = useMotionValue(0)
+  const [menu, setMenu] = useState(false)
+  const [sample, setSample] = useState<FeaturedSampleId>(sampleInvestigation.id)
+  const [inspected, setInspected] = useState(2)
+  const [preview, setPreview] = useState<{ id: FeaturedSampleId; visit: number }>({
+    id: sampleInvestigation.id,
+    visit: 0,
+  })
+  const workspace = user ? '/dashboard' : '/register'
+  const workspaceLabel = user ? 'Open workspace' : 'Create workspace'
+
+  useLayoutEffect(() => {
+    if (!preview.visit) return
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('sample-workspace-title')?.focus({ preventScroll: true })
+      document.getElementById('product')?.scrollIntoView()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [preview.visit])
+
+  function openSample(id: FeaturedSampleId) {
+    setPreview((current) => ({ id, visit: current.visit + 1 }))
+  }
+
   return (
-    <div className="landing">
-      <header className="public-nav wrap">
-        <Brand />
-        <nav aria-label="Main navigation">
-          <a className="feature-link" href="#features">
-            Features
-          </a>
-          <ThemeToggle />
-          {user ? (
-            <Link className="btn primary compact" to="/dashboard">
-              Open workspace
-            </Link>
-          ) : (
-            <>
-              <Link className="nav-login" to="/login">
-                Log in
-              </Link>
-              <Link className="btn primary compact" to="/register">
-                Get started
-              </Link>
-            </>
-          )}
-        </nav>
-      </header>
-      <main id="main">
-        <section className="hero wrap">
-          <div className="hero-copy">
-            <p className="kicker">
-              <span className="kicker-rule" /> Research workspace
-            </p>
-            <h1>
-              A home for
-              <br />
-              your <em>research.</em>
-            </h1>
-            <p className="lede">
-              Organize your investigations, keep track of projects, and return to your work in one
-              private workspace.
-            </p>
-            <div className="actions">
-              <Link to={user ? '/dashboard' : '/register'} className="btn primary">
-                <Layers3 size={18} />
-                {user ? 'Open workspace' : 'Create workspace'}
-              </Link>
-              <a className="btn secondary" href="#features">
-                Explore features
-              </a>
+    <MotionConfig reducedMotion="user">
+      <div className="research-landing signature-landing field-theme" inert={entry.active}>
+        <LandingNav signedIn={!!user} section={story.section} open={menu} setOpen={setMenu} />
+        <main id="main" ref={main} tabIndex={-1}>
+          <ConstellationField section={story.section} enabled={story.pinned} menu={menu}
+            stage={story.stage} mapProgress={inspected} sample={sample} scrollProgress={story.progress}
+            yaw={yaw} mode={mode} onModeChange={setMode} />
+          <section className="signature-hero" id="top">
+            <div className="research-bound signature-editorial">
+              <div className="signature-reading">
+                <p className="research-kicker">The personal research workspace</p>
+                <h1>Start with a question.<br /> <em>Follow the thread.</em></h1>
+                <div className="signature-hero-aside">
+                  <p>Give an investigation a home. Save its context, organize your projects, and find your way back to the work.</p>
+                  <div className="research-actions">
+                    <Link className="btn primary" to={workspace}>
+                      {workspaceLabel} <ArrowRight size={17} aria-hidden="true" />
+                    </Link>
+                    <a className="signature-explore" href="#instrument">
+                      Follow the story <ArrowDown size={16} aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+              <div className="hero-poster specimen-field" aria-hidden="true">
+                <ConstellationProjection stage={0} />
+              </div>
             </div>
-          </div>
-          <OrbitalPlate />
-        </section>
-        <section id="features" className="features">
-          <div className="wrap">
-            <p className="kicker">
-              <PanelTop size={16} /> Workspace features
-            </p>
-            <h2>Inside your workspace</h2>
-            <div className="feature-grid">
-              {features.map(({ Icon, name, text }) => (
-                <article key={name}>
-                  <span className="feature-icon">
-                    <Icon size={23} />
-                  </span>
-                  <h3>{name}</h3>
-                  <p>{text}</p>
-                </article>
-              ))}
+          </section>
+          <ResearchConstellation stage={story.stage} pinned={story.pinned}
+            mode={story.pinned && story.section === 'instrument' ? mode : 'projection'} choose={story.choose}
+            rotate={(direction) => yaw.set(Math.max(-0.65, Math.min(0.65, yaw.get() + direction * 0.28)))} />
+          <ResearchStory onInspect={setInspected} />
+          <FeaturedProjects onPreview={setSample} onOpen={openSample} />
+          <WorkspacePreview key={preview.visit} initialProject={preview.id} signedIn={!!user} />
+          <section className="research-closing field-theme" id="start">
+            <div className="research-bound closing-layout closing-invitation">
+              <div>
+                <h2>What are you curious about?</h2>
+                <div className="research-actions">
+                  <Link className="btn primary" to={workspace}>
+                    {workspaceLabel} <ArrowRight size={17} aria-hidden="true" />
+                  </Link>
+                  {!user && <Link className="btn secondary" to="/login">Log in</Link>}
+                </div>
+              </div>
+              <button type="button" className="closing-return chapter-link" onClick={() => openSample(sampleInvestigation.id)}>
+                Reopen the sample project <ArrowRight size={15} aria-hidden="true" />
+              </button>
             </div>
-          </div>
-        </section>
-      </main>
-      <footer className="wrap">
-        <Brand />
-        <span>Research project workspace</span>
-      </footer>
-    </div>
+          </section>
+        </main>
+        <footer className="research-bound research-footer field-theme">
+          <Brand />
+          <nav aria-label="Footer navigation">
+            <a href="#instrument">Constellation</a>
+            <a href="#features">Research map</a>
+            <a href="#examples">Featured projects</a>
+            <a href="#product">Product overview</a>
+            <a href={repository}><Github size={16} aria-hidden="true" /> GitHub</a>
+          </nav>
+        </footer>
+      </div>
+      <SignatureEntry active={entry.active} skip={() => entry.finish(true)} onExit={entry.focusAfterEntry} />
+    </MotionConfig>
   )
 }

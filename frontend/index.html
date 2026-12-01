@@ -11,13 +11,99 @@
     <title>ResearchOS · Research workspace</title>
     <script>
       try {
-        document.documentElement.dataset.theme =
-          localStorage.getItem('researchos-theme') ||
-          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        const theme = localStorage.getItem('researchos-theme')
+        document.documentElement.dataset.theme = theme === 'light' || theme === 'dark'
+          ? theme
+          : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      } catch {}
+      try {
+        if (
+          location.pathname === '/' &&
+          !location.hash &&
+          !sessionStorage.getItem('researchos.entry.v2')
+        ) {
+          document.documentElement.dataset.signatureEntry = 'pending'
+          setTimeout(() => {
+            const bootstrap = document.getElementById('signature-bootstrap')
+            if (!bootstrap) return
+            bootstrap.dataset.stalled = 'true'
+            bootstrap.querySelector('[role="status"]').textContent =
+              'ResearchOS is taking longer to start.'
+          }, 8500)
+        }
       } catch {}
     </script>
+    <style>
+      #signature-bootstrap {
+        display: none;
+      }
+      [data-signature-entry='pending'] #signature-bootstrap {
+        display: grid;
+        position: fixed;
+        inset: 0;
+        z-index: 120;
+        place-content: center;
+        justify-items: center;
+        gap: 0.8rem;
+        color: var(--field-text, #edf4eb);
+        background: var(--field-bg, #0d1914);
+        font:
+          500 0.875rem system-ui,
+          sans-serif;
+      }
+      #signature-bootstrap a {
+        display: none;
+        color: var(--field-text, #edf4eb);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        padding: 0.6rem;
+      }
+      #signature-bootstrap[data-stalled] a {
+        display: block;
+      }
+      .bootstrap-specimen {
+        display: grid;
+        position: relative;
+        width: 8rem;
+        height: 5rem;
+        place-items: center;
+      }
+      .bootstrap-specimen::before,
+      .bootstrap-specimen::after {
+        content: '';
+        position: absolute;
+        width: 7rem;
+        height: 2.35rem;
+        border: 1px solid var(--field-control, #718879);
+        border-radius: 50%;
+        transform: rotate(-27deg);
+      }
+      .bootstrap-specimen::after {
+        transform: rotate(29deg);
+      }
+      .bootstrap-specimen img {
+        z-index: 1;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .bootstrap-specimen::before,
+        .bootstrap-specimen::after {
+          animation: bootstrap-orbit 340ms ease-out both;
+        }
+        @keyframes bootstrap-orbit {
+          from { opacity: 0; scale: 0.78; }
+          to { opacity: 1; scale: 1; }
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="signature-bootstrap">
+      <span class="bootstrap-specimen" aria-hidden="true">
+        <img src="/mark.svg" width="54" height="54" alt="" />
+      </span>
+      <span role="status">Starting ResearchOS…</span>
+      <a href="/">Reload ResearchOS</a>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

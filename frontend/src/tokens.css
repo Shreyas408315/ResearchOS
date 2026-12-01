@@ -36,6 +36,28 @@
   --radius-panel: 0.75rem;
   --radius-overlay: 0.875rem;
   --motion-control: 140ms;
+  --motion-enter: 180ms;
+  --motion-ease: cubic-bezier(0.2, 0.65, 0.3, 1);
+  --layer-navigation: 12;
+  --layer-backdrop: 40;
+  --layer-dialog: 41;
+  --layer-bootstrap: 120;
+  --control-height: 2.75rem;
+  --focus-width: 3px;
+  --focus-offset: 3px;
+  --field-bg: #0d1914;
+  --field-panel: #14231b;
+  --field-subtle: #1a3024;
+  --field-text: #edf4eb;
+  --field-muted: #b2c5b7;
+  --field-divider: #31463a;
+  --field-control: #718879;
+  --field-accent: #bbefb6;
+  --field-ink: #13291a;
+  --field-material: #518978;
+  --field-volume: #27674a;
+  --field-light: #e6ffe1;
+  --field-volume-glow: #183b2e;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -55,4 +77,42 @@
   --overlay: rgb(4 9 6 / 0.65);
   --elevation-popup: 0 4px 16px rgb(0 0 0 / 0.35);
   --elevation-dialog: 0 16px 56px rgb(0 0 0 / 0.4);
+}
+
+.field-theme {
+  color-scheme: dark;
+  --page: var(--field-bg);
+  --surface: var(--field-panel);
+  --subtle: var(--field-subtle);
+  --ink: var(--field-text);
+  --muted: var(--field-muted);
+  --line: var(--field-divider);
+  --control-line: var(--field-control);
+  --accent: var(--field-accent);
+  --on-accent: var(--field-ink);
+  --ring: var(--field-accent);
+  --tint: var(--field-subtle);
+  background: var(--field-bg);
+  color: var(--field-text);
+}
+.field-theme .btn.secondary {
+  background: transparent;
+  border-color: var(--control-line);
+}
+.field-theme .btn.secondary:hover {
+  background: var(--subtle);
+}
+
+:root,
+.field-theme {
+  --canvas: var(--page);
+  --surface-raised: var(--surface);
+  --surface-subtle: var(--subtle);
+  --text-primary: var(--ink);
+  --text-secondary: var(--muted);
+  --action-primary: var(--accent);
+  --action-secondary: var(--surface);
+  --status-positive: var(--accent);
+  --status-positive-surface: var(--tint);
+  --status-danger: var(--danger);
 }

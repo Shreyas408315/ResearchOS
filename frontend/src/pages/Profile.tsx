@@ -1,79 +1,88 @@
-import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { LogOut, UserRound } from 'lucide-react'
-import { api, signOut, useSession } from '../lib/session'
-import type { User } from '../lib/api'
+import { useId } from 'react'
+import { Laptop, LogOut, Moon, Sun } from 'lucide-react'
+import { useSession } from '../lib/session'
+import { setTheme, useActiveTheme, useThemePreference } from '../lib/theme'
 import { formatDate } from '../components/UI'
+import { Button } from '../components/ui/button'
+import { PageTitle } from '../components/WorkspaceUI'
+import { useLogout } from '../lib/useLogout'
+
+const themes = [
+  { id: 'light', name: 'Light', Icon: Sun },
+  { id: 'dark', name: 'Dark', Icon: Moon },
+  { id: 'system', name: 'System', Icon: Laptop },
+] as const
 
 export default function Profile() {
-  const session = useSession()
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const query = useQuery({
-    queryKey: ['profile', session.user!.id],
-    queryFn: () => api<User>('/auth/me'),
-    initialData: session.user!,
-    initialDataUpdatedAt: 0,
-  })
-  const user = query.data
+  const user = useSession().user!
+  const preference = useThemePreference()
+  const active = useActiveTheme()
+  const themeGroup = useId()
+  const { logout, busy } = useLogout()
+
   return (
     <>
-      <div className="page-title">
-        <div>
-          <p className="kicker">
-            <span className="kicker-rule" />
-            Personal workspace
-          </p>
-          <h1>Profile</h1>
-          <p>Your ResearchOS account details.</p>
+      <PageTitle title="Account settings" />
+      <div className="settings-layout">
+        <nav className="settings-index" aria-label="On this page">
+          <a href="#account-profile">Profile</a>
+          <a href="#account-appearance">Appearance</a>
+          <a href="#account-session">Session</a>
+        </nav>
+        <div className="settings-stack">
+          <section id="account-profile" className="panel profile">
+            <h2>Profile</h2>
+            <p>Your registration details are read-only.</p>
+            <dl>
+              <div>
+                <dt>Full name</dt>
+                <dd>{user.full_name}</dd>
+              </div>
+              <div>
+                <dt>Email address</dt>
+                <dd>{user.email}</dd>
+              </div>
+              <div>
+                <dt>Member since</dt>
+                <dd>
+                  <time dateTime={user.created_at}>{formatDate(user.created_at)}</time>
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section id="account-appearance" className="panel profile">
+            <h2>Appearance</h2>
+            <p>Choose a theme for this browser. System follows your device settings.</p>
+            <fieldset className="theme-options">
+              <legend className="sr-only">Color theme</legend>
+              {themes.map(({ id, name, Icon }) => (
+                <label key={id}>
+                  <input
+                    type="radio"
+                    name={themeGroup}
+                    checked={preference === id}
+                    onChange={() => setTheme(id)}
+                  />
+                  <span>
+                    <Icon size={18} aria-hidden="true" />
+                    {name}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            {preference === 'system' && <p className="theme-system-status">Your device is using {active} mode.</p>}
+          </section>
+          <section id="account-session" className="panel profile session-panel">
+            <div>
+              <h2>Session</h2>
+              <p>Sign out of ResearchOS in this browser.</p>
+            </div>
+            <Button variant="outline" disabled={busy} onClick={() => void logout()}>
+              <LogOut size={17} aria-hidden="true" /> {busy ? 'Logging out…' : 'Log out'}
+            </Button>
+          </section>
         </div>
       </div>
-      <section className="panel profile">
-        <div className="panel-head">
-          <h2>Account details</h2>
-          <UserRound size={20} />
-        </div>
-        {query.isError && (
-          <p role="alert" className="error">
-            {query.error.message}
-          </p>
-        )}
-        <dl>
-          {[
-            ['Full name', user.full_name],
-            ['Email address', user.email],
-            ['Account status', user.is_active ? 'Active' : 'Inactive'],
-            ['Email verification', user.is_verified ? 'Verified' : 'Unverified'],
-            ['Member since', formatDate(user.created_at)],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <button
-          className="btn secondary"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true)
-            try {
-              await signOut()
-            } catch (err) {
-              setError((err as Error).message)
-              setBusy(false)
-            }
-          }}
-        >
-          <LogOut size={16} />
-          Log out
-        </button>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-      </section>
     </>
   )
 }
