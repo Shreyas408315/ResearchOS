@@ -1,6 +1,5 @@
-
 html:has(.signature-landing) {
-  background-color: var(--field-bg);
+  background: var(--field-bg);
   scroll-behavior: smooth;
   scrollbar-color: var(--field-control) var(--field-bg);
 }
@@ -12,7 +11,7 @@ html:has(.signature-landing) .skip {
 .signature-landing {
   --story-top: 70px;
   background:
-    radial-gradient(ellipse min(60rem, 92vw) 34rem at 50% 27rem, var(--field-volume-glow), transparent),
+    radial-gradient(ellipse min(64rem, 84vw) 40rem at 75% 25rem, var(--field-volume-glow), transparent 80%),
     var(--field-bg);
 }
 
@@ -26,116 +25,90 @@ html:has(.signature-landing) .skip {
   justify-content: space-between;
 }
 
-.signature-landing .field-theme:not(.research-nav) {
-  background: transparent;
+.signature-landing .research-nav-actions .research-menu {
+  display: inline-grid;
+}
+
+.signature-landing main > section {
+  position: relative;
+  z-index: 1;
+}
+
+.signature-landing main > section:focus-visible {
+  outline-offset: -3px;
 }
 
 .signature-editorial {
-  min-height: 0;
-  padding-block: clamp(2rem, 4.2vw, 4rem) var(--space-5);
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  padding-block: clamp(2.25rem, 6vw, 5rem) var(--space-4);
 }
 
 .signature-editorial h1 {
   font-size: var(--type-display);
+  max-width: 13ch;
+  font-weight: 590;
 }
 
-@media (min-width: 871px) {
-  .signature-landing .signature-editorial {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    text-align: center;
-  }
+.signature-hero-aside {
+  justify-self: start;
+  margin-top: var(--space-5);
+}
 
-  .signature-editorial .signature-hero-aside {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-6);
-  }
-
-  .signature-editorial .signature-hero-aside > p {
-    text-align: left;
-  }
-
-  .signature-editorial .signature-hero-aside .research-actions {
-    margin-top: 0;
-  }
-
-  .constellation-image {
-    translate: 0 -3.5svh;
-  }
+.signature-hero-aside > p {
+  max-width: 39ch;
+  line-height: 1.56;
 }
 
 .signature-hero-aside .research-actions {
-  gap: var(--space-3);
+  margin-top: var(--space-5);
 }
 
-.narrative-field {
-  position: relative;
-  isolation: isolate;
-}
-
-.constellation-chapter {
-  --story-travel: clamp(495px, 80svh, 850px);
-}
-
-.signature-landing .constellation-chapter {
-  scroll-margin-top: var(--story-top);
-}
-
-.constellation-chapter[data-pinned='true'] {
-  min-height: calc(100svh - var(--story-top) + var(--story-travel));
-}
-
-.constellation-sticky {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto;
-  gap: var(--space-3);
-  padding-block: var(--space-2) clamp(1rem, 3vh, 2rem);
-}
-
-.constellation-chapter[data-pinned='true'] .constellation-sticky {
-  position: sticky;
-  top: var(--story-top);
-  height: var(--story-sticky-height, calc(100svh - var(--story-top)));
-}
-
-.constellation-viewport {
+.specimen-field {
   position: relative;
   isolation: isolate;
   min-width: 0;
-  height: clamp(18rem, 47vw, 34rem);
-  margin: 0;
-  background: radial-gradient(ellipse 54% 72% at 50% 57%, var(--field-volume-glow), transparent 79%);
+  background: radial-gradient(ellipse 66% 53% at 52% 51%, var(--field-volume-glow), transparent 86%);
 }
 
-.constellation-chapter[data-pinned='true'] .constellation-viewport {
-  height: 100%;
-}
-
-.constellation-viewport figcaption {
-  position: absolute;
-  top: var(--space-4);
-  left: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--type-meta);
-}
-
-.constellation-viewport figcaption::before {
+.specimen-field::before {
   content: '';
-  width: 1.05em;
-  height: 1px;
-  background: var(--accent);
+  position: absolute;
+  inset: 10% 9%;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--field-control) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--field-control) 1px, transparent 1px);
+  background-size: clamp(1.35rem, 3.1vw, 2.75rem) clamp(1.35rem, 3.1vw, 2.75rem);
+  background-position: center;
+  mask-image: radial-gradient(ellipse 66% 53%, #000, transparent 95%);
+  opacity: 0.14;
 }
 
-.constellation-image {
-  position: absolute;
-  inset: 0 0 var(--space-3);
+.constellation-viewport {
+  display: none;
+  position: fixed;
+  inset: var(--story-top) max(1.5rem, calc((100% - 1376px) / 2)) 1.25rem 46.5%;
+  z-index: 0;
   pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--motion-enter) var(--motion-ease);
+}
+
+.constellation-viewport[data-visible='false'] {
+  opacity: 0;
+}
+
+.constellation-viewport[data-scene='menu'] {
+  z-index: 18;
+}
+
+.signature-landing:has(.constellation-viewport[data-scene='menu'])::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 17;
+  background: var(--field-bg);
 }
 
 .constellation-canvas,
@@ -153,23 +126,32 @@ html:has(.signature-landing) .skip {
 }
 
 .projection-track,
-.projection-axis {
+.projection-axis,
+.projection-technical {
   fill: none;
   stroke: var(--field-control);
-  opacity: 0.58;
+  opacity: 0.62;
+}
+
+.projection-technical path,
+.projection-axis {
+  stroke-width: 0.75px;
 }
 
 .projection-axis {
-  opacity: 0.35;
+  opacity: 0.43;
+  stroke-dasharray: 2 5;
 }
 
 .projection-seed {
   fill: none;
   stroke: var(--field-light);
+  stroke-width: 1.2px;
 }
 
-.projection-seed path {
-  fill: var(--field-material);
+.projection-seed > ellipse {
+  stroke: var(--field-accent);
+  opacity: 0.72;
 }
 
 .projection-sheet {
@@ -182,49 +164,60 @@ html:has(.signature-landing) .skip {
   fill: var(--field-material);
 }
 
+.projection-bevel {
+  fill: var(--field-ink);
+  opacity: 0.65;
+}
+
 .projection-marks,
 .projection-return {
   fill: none;
   stroke: var(--field-light);
-  opacity: 0.72;
+  opacity: 0.75;
 }
 
 .projection-return {
   stroke-width: 2.5;
 }
 
-.constellation-evidence,
-.constellation-renderer {
-  position: absolute;
-  bottom: 0;
-  color: var(--muted);
-  font-size: var(--type-meta);
+.hero-poster {
+  min-height: clamp(15rem, 51vw, 27rem);
 }
 
-.constellation-evidence {
-  left: 0;
+.constellation-chapter {
+  --story-travel: clamp(35rem, 79svh, 57rem);
+  scroll-margin-top: var(--story-top);
 }
 
-a.constellation-evidence {
-  color: var(--accent);
-  min-height: 2rem;
+.signature-landing .constellation-chapter {
+  scroll-margin-top: var(--story-top);
 }
 
-.constellation-renderer {
-  right: 0;
+.constellation-chapter[data-pinned='true'] {
+  min-height: calc(100svh - var(--story-top) + var(--story-travel));
+}
+
+.constellation-sticky {
+  display: grid;
+  align-items: center;
+  padding-block: var(--space-8) clamp(2.5rem, 6vw, 6rem);
+}
+
+.constellation-chapter[data-pinned='true'] > .constellation-sticky {
+  position: sticky;
+  top: var(--story-top);
+  height: calc(100svh - var(--story-top));
+  padding-block: var(--space-6);
+}
+
+.constellation-inline {
+  height: clamp(14rem, 51vw, 25rem);
+  margin: var(--space-2) 0 var(--space-4);
 }
 
 .constellation-copy {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.83fr);
-  align-items: end;
-  column-gap: var(--space-8);
-  border-top: 1px solid var(--line);
-  padding-top: var(--space-4);
-}
-
-.constellation-chapter[data-pinned='true'] .constellation-copy {
-  min-height: 6.5rem;
+  min-height: 12rem;
+  padding-top: var(--space-3);
 }
 
 .constellation-index {
@@ -238,13 +231,16 @@ a.constellation-evidence {
 }
 
 .constellation-copy h2 {
-  margin: 0.33rem 0 0;
-  font-size: clamp(1.85rem, 3vw, 3.15rem);
+  max-width: 13ch;
+  margin: var(--space-2) 0 var(--space-3);
+  font-size: clamp(2rem, 3.8vw, 3.85rem);
   text-wrap: pretty;
 }
 
-.constellation-copy > p {
-  max-width: 52ch;
+.constellation-copy > div > p {
+  min-height: 3.05rem;
+  max-width: 38ch;
+  color: var(--muted);
   line-height: 1.52;
 }
 
@@ -252,16 +248,28 @@ a.constellation-evidence {
   color: var(--ink);
 }
 
+.constellation-evidence {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--type-meta);
+}
+
+a.constellation-evidence {
+  color: var(--accent);
+}
+
 .constellation-controls {
   display: grid;
-  grid-template-columns: minmax(12rem, 29rem) auto;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2);
+  max-width: 29rem;
 }
 
 .constellation-camera,
-.constellation-stages {
+.constellation-stages,
+.map-views {
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -278,13 +286,13 @@ a.constellation-evidence {
 .constellation-stages {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-1);
+  gap: var(--space-2);
 }
 
 .constellation-stages button {
-  min-height: 2.5rem;
-  padding-inline: 0.18rem;
-  border-top: 2px solid var(--field-divider);
+  min-height: var(--control-height);
+  padding-inline: 0.15rem;
+  border-top: 2px solid var(--control-line);
   border-radius: 0;
   text-align: left;
   font-size: var(--type-meta);
@@ -293,7 +301,7 @@ a.constellation-evidence {
 }
 
 .constellation-stages button[data-passed='true'] {
-  border-top-color: var(--field-control);
+  border-top-color: var(--field-material);
 }
 
 .constellation-stages button[aria-current] {
@@ -308,20 +316,19 @@ a.constellation-evidence {
 .constellation-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
   align-items: center;
-  justify-content: flex-end;
 }
 
 .constellation-actions a {
-  margin-inline: var(--space-2);
-  min-height: 2.5rem;
+  margin-inline: var(--space-2) auto;
+  min-height: var(--control-height);
   white-space: nowrap;
 }
 
 .constellation-actions .icon-btn {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--control-height);
+  height: var(--control-height);
   color: var(--ink);
   border-color: var(--control-line);
 }
@@ -331,30 +338,73 @@ a.constellation-evidence {
   cursor: default;
 }
 
-.signature-map {
-  padding-block: clamp(3.5rem, 7vw, 7rem) clamp(2.5rem, 5vw, 4.5rem);
-  background: radial-gradient(ellipse at 43% 58%, var(--field-volume-glow), transparent 62%);
+.signature-map,
+.featured-projects {
+  padding-block: clamp(3rem, 9vw, 8rem);
 }
 
-.signature-map .chapter-heading {
+.signature-map .chapter-heading,
+.featured-projects .chapter-heading {
+  display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.signature-map .chapter-heading h2,
+.featured-projects .chapter-heading h2 {
+  margin: 0;
+  font-size: clamp(2.15rem, 4.3vw, 4.1rem);
+}
+
+.signature-map .chapter-heading > p:last-child,
+.featured-projects .chapter-heading > p:last-child {
+  color: var(--muted);
 }
 
 .map-layout {
+  grid-template-columns: 1fr;
   align-items: center;
-  column-gap: clamp(1.25rem, 4vw, 4rem);
+}
+
+.map-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: fit-content;
+}
+
+.map-views button {
+  min-height: var(--control-height);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  font-size: var(--type-label);
+  font-weight: 570;
+}
+
+.map-views button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--accent);
 }
 
 .map-plot {
-  min-height: clamp(315px, 39vw, 455px);
+  min-height: clamp(16rem, 37vw, 21rem);
+  margin-block: var(--space-1) var(--space-2);
+  background: radial-gradient(ellipse 55% 50%, var(--field-volume-glow), transparent 91%);
+}
+
+.map-node-icon {
+  width: var(--control-height);
+  height: var(--control-height);
 }
 
 .map-detail {
-  min-height: 11rem;
-  padding-inline-start: clamp(1rem, 3vw, 2rem);
-  border-inline-start: 1px solid var(--line);
+  min-height: 9.5rem;
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
 }
 
 .map-detail h3 {
@@ -362,160 +412,401 @@ a.constellation-evidence {
 }
 
 .map-detail .chapter-link {
-  min-height: 2.75rem;
-  margin-top: 0.85rem;
+  min-height: var(--control-height);
+  margin-top: var(--space-2);
+}
+
+.map-prompt-note {
+  margin-top: var(--space-2);
+  font-size: var(--type-meta);
+}
+
+.featured-desktop {
+  display: none;
+}
+
+.featured-picker,
+.featured-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.featured-picker li + li,
+.featured-picker {
+  border-top: 1px solid var(--line);
+}
+
+.featured-picker {
+  border-bottom: 1px solid var(--line);
+}
+
+.featured-picker button {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  color: var(--ink);
+  text-align: left;
+  font-size: clamp(1rem, 1.7vw, 1.3rem);
+}
+
+.featured-picker button[aria-pressed='true'] {
+  background-color: var(--field-panel);
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.featured-picker button svg {
+  flex: none;
+}
+
+.featured-preview {
+  min-height: 12rem;
+  padding-top: var(--space-5);
+}
+
+.featured-preview h3,
+.featured-card-copy h3 {
+  margin-block: var(--space-2);
+  font-size: var(--type-section);
+  line-height: 1.28;
+}
+
+.featured-preview p,
+.featured-card-copy p {
+  max-width: 46ch;
+  color: var(--muted);
+}
+
+.featured-preview .featured-category,
+.featured-card-copy .featured-category {
+  color: var(--accent);
+  font-size: var(--type-meta);
+  font-weight: 630;
+}
+
+.featured-preview .chapter-link,
+.featured-card-copy .chapter-link {
+  min-height: var(--control-height);
+  margin-top: var(--space-3);
+}
+
+.featured-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.featured-cards article {
+  height: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--field-panel);
+  overflow: clip;
+}
+
+.featured-card-poster {
+  aspect-ratio: 1.95;
+  border-bottom: 1px solid var(--line);
+}
+
+.featured-card-copy {
+  padding: var(--space-4);
+}
+
+.featured-card-copy .featured-card-question {
+  color: var(--ink);
+  font-weight: 570;
+  margin-bottom: var(--space-2);
+}
+
+.signature-product,
+.research-closing {
+  background: var(--field-bg);
 }
 
 .signature-product {
-  padding-block: clamp(3rem, 6vw, 6rem) 1.5rem;
+  padding-block: clamp(3rem, 8vw, 8rem) var(--space-6);
+}
+
+.research-closing.field-theme {
+  background: radial-gradient(ellipse 31rem 16rem at 28% 76%, var(--field-volume-glow), transparent), var(--field-bg);
 }
 
 .closing-return {
-  min-height: 2.75rem;
+  min-height: var(--control-height);
   justify-self: start;
   text-align: left;
 }
 
-.research-footer {
+.research-footer.field-theme {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding-block: 1.25rem 1.75rem;
+  gap: var(--space-4);
+  padding-block: var(--space-5) var(--space-8);
+  background: transparent;
 }
 
-@media (max-width: 960px) {
-  .nav-inner > nav {
+.landing-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-backdrop);
+  background: var(--field-bg);
+}
+
+.landing-menu.field-theme {
+  position: fixed;
+  z-index: var(--layer-dialog);
+  inset: 0 0 auto;
+  max-height: 100dvh;
+  padding: var(--space-5) max(1rem, calc((100% - 1280px) / 2)) max(var(--space-6), env(safe-area-inset-bottom));
+  overflow: auto;
+  background: var(--field-bg);
+}
+
+.landing-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--control-height);
+}
+
+.landing-menu h2 {
+  margin: var(--space-6) 0 var(--space-3);
+  color: var(--ink);
+  font-size: clamp(2.1rem, 4vw, 3.45rem);
+  line-height: 1.04;
+  letter-spacing: -0.055em;
+}
+
+.landing-menu-poster {
+  height: clamp(7rem, 25vw, 13rem);
+}
+
+.landing-menu .research-drawer {
+  gap: 0;
+  padding-top: 0;
+  border-top: 1px solid var(--line);
+}
+
+.landing-menu .research-drawer > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-2);
+}
+
+.landing-menu .research-drawer strong {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(1.12rem, 2.5vw, 1.48rem);
+}
+
+.landing-menu .research-drawer small {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--muted);
+  font-size: var(--type-meta);
+}
+
+.landing-menu .research-drawer > a[aria-current],
+.landing-menu .research-drawer > a:hover {
+  background: var(--field-subtle);
+}
+
+.landing-menu .research-drawer > a[aria-current] strong,
+.landing-menu .research-drawer > a:hover svg {
+  color: var(--accent);
+}
+
+.landing-menu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+@media (min-width: 900px) {
+  html:has(.signature-landing) {
+    scrollbar-gutter: stable;
+  }
+
+  .constellation-viewport {
+    display: block;
+  }
+
+  .signature-reading,
+  .constellation-reading,
+  .signature-map .map-layout {
+    width: min(46.5%, 35.5rem);
+  }
+
+  .signature-editorial {
+    display: flex;
+    align-items: center;
+    min-height: max(32rem, calc(100svh - var(--story-top) - 2rem));
+    padding-block: var(--space-8) clamp(3rem, 7vw, 7rem);
+  }
+
+  .signature-editorial h1 {
+    font-size: clamp(2.9rem, 5.0vw, 4.75rem);
+  }
+
+  .hero-poster,
+  .constellation-inline,
+  .featured-cards,
+  .landing-menu-poster {
     display: none;
   }
 
-  .research-nav-actions .research-menu {
-    display: inline-grid;
+  .featured-desktop {
+    display: block;
+  }
+
+  .signature-map {
+    padding-block: clamp(2.75rem, 4.7vh, 4.25rem) clamp(3.5rem, 8vw, 6.5rem);
+  }
+
+  .signature-map .map-plot {
+    min-height: clamp(15rem, 32vh, 18rem);
+  }
+
+  .featured-projects {
+    min-height: calc(100svh - var(--story-top));
+    padding-block: clamp(3.5rem, 8vh, 7rem);
+  }
+
+  .landing-menu.field-theme {
+    inset-inline: max(2rem, calc((100% - 1280px) / 2)) auto;
+    width: min(46vw, 35rem);
+    padding: var(--space-6) var(--space-4) var(--space-6) 0;
+    background: transparent;
+  }
+
+  .landing-menu h2 {
+    margin-top: clamp(1.4rem, 6vh, 5rem);
+  }
+
+  .landing-menu-header > .icon-btn {
+    position: fixed;
+    top: var(--space-5);
+    right: max(2rem, calc((100% - 1280px) / 2));
+  }
+
+  .landing-menu-backdrop {
+    background: linear-gradient(90deg, var(--field-bg) 36%, color-mix(in srgb, var(--field-bg) 60%, transparent) 50%, transparent 77%);
   }
 }
 
-@media (max-width: 810px) {
-  .constellation-controls {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-2);
+@media (min-width: 1200px) {
+  .constellation-reading {
+    margin-inline-start: min(3.1vw, 3.5rem);
+    width: min(42%, 34rem);
   }
+}
 
-  .constellation-copy {
-    column-gap: var(--space-4);
+@media (max-width: 1000px) {
+  .nav-inner > nav {
+    display: none;
   }
 }
 
 @media (max-width: 720px) {
   .signature-landing {
-    background:
-      radial-gradient(ellipse 35rem 26rem at 53% 29rem, var(--field-volume-glow), transparent),
-      var(--field-bg);
+    --story-top: 62px;
+    background: radial-gradient(ellipse 27rem 23rem at 57% 24rem, var(--field-volume-glow), transparent), var(--field-bg);
   }
 
   .signature-editorial {
-    gap: var(--space-2);
-    padding-block: var(--space-5) var(--space-2);
+    gap: var(--space-3);
+    padding-block: var(--space-8) var(--space-3);
   }
 
   .signature-editorial h1 {
     margin-top: var(--space-2);
-    font-size: clamp(2.05rem, 8vw, 3.35rem);
-    line-height: 1.02;
-    letter-spacing: -0.071em;
+    font-size: clamp(2.3rem, 9.7vw, 3.55rem);
+    letter-spacing: -0.069em;
+    line-height: 1.01;
   }
 
-  .signature-hero-aside > p {
-    line-height: 1.47;
+  .signature-hero-aside > p,
+  .constellation-copy > div > p {
     font-size: var(--type-label);
-    max-width: 39ch;
   }
 
   .signature-hero-aside .research-actions {
-    margin-top: var(--space-2);
-    gap: var(--space-3);
+    margin-top: var(--space-4);
   }
 
   .signature-hero-aside .btn {
-    padding-inline: 0.78rem;
+    padding-inline: 0.8rem;
     font-size: var(--type-label);
   }
 
-  .signature-explore {
-    min-height: 2.75rem;
+  .signature-explore,
+  .constellation-actions a {
     font-size: var(--type-meta);
   }
 
-  .constellation-chapter {
-    --story-travel: clamp(480px, 71svh, 640px);
-    --story-sticky-height: min(41rem, calc(100svh - var(--story-top)));
+  .hero-poster {
+    min-height: clamp(12rem, 57vw, 20rem);
   }
 
   .constellation-sticky {
-    gap: var(--space-2);
-    padding-bottom: var(--space-3);
+    padding-top: var(--space-5);
   }
 
-  .constellation-viewport {
-    height: clamp(15rem, 73vw, 19rem);
-    background: radial-gradient(ellipse 69% 62% at 50% 51%, var(--field-volume-glow), transparent 80%);
-  }
-
-  .constellation-viewport figcaption {
-    top: var(--space-2);
-    letter-spacing: 0.08em;
-  }
-
-  .constellation-image {
-    inset: var(--space-2) calc(-1 * var(--space-1)) var(--space-4);
+  .constellation-inline {
+    height: clamp(11rem, 56vw, 19rem);
+    margin-block: var(--space-1);
   }
 
   .constellation-copy {
-    display: grid;
-    grid-template-columns: 1fr;
-    align-content: start;
-    gap: var(--space-2);
-    padding-top: var(--space-2);
-  }
-
-  .constellation-chapter[data-pinned='true'] .constellation-copy {
-    min-height: 9.85rem;
+    min-height: 0;
+    padding-top: 0;
   }
 
   .constellation-copy h2 {
-    font-size: clamp(1.58rem, 5.9vw, 2.3rem);
+    max-width: 18ch;
+    font-size: clamp(1.72rem, 6.9vw, 2.5rem);
   }
 
-  .constellation-copy > p {
-    font-size: var(--type-label);
-  }
-
-  .constellation-controls {
-    grid-template-columns: 1fr;
-    gap: var(--space-1);
-  }
-
-  .constellation-actions {
-    justify-content: flex-start;
+  .constellation-copy > div > p {
+    min-height: 0;
   }
 
   .constellation-actions a {
-    margin-inline: var(--space-1) auto;
-    font-size: var(--type-meta);
+    margin-inline: 0 auto;
   }
 
-  .constellation-camera {
-    padding-inline-start: var(--space-1);
+  .map-plot {
+    min-height: 16.5rem;
   }
 
-  .map-detail {
-    min-height: 0;
-    padding: 0;
-    border: 0;
+  .featured-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-height: 690px) {
+  .landing-menu h2 {
+    margin-top: var(--space-4);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html:has(.signature-landing) {
     scroll-behavior: auto;
+  }
+
+  .constellation-viewport {
+    transition: none;
   }
 }

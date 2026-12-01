@@ -23,12 +23,17 @@ async function waitForHomepage(page: Page) {
 
 async function goToStage(page: Page, stage: number) {
   const chapter = page.locator('#instrument')
-  await chapter.evaluate((element, index) => {
-    const bounds = element.getBoundingClientRect()
-    const top = Number.parseFloat(getComputedStyle(element.firstElementChild!).top)
-    const travel = bounds.height - window.innerHeight + top
-    window.scrollTo({ top: window.scrollY + bounds.top - top + travel * index / 4, behavior: 'instant' })
-  }, stage)
+  if (await chapter.getAttribute('data-pinned') === 'true') {
+    await chapter.evaluate((element, index) => {
+      const bounds = element.getBoundingClientRect()
+      const sticky = element.firstElementChild!
+      const top = Number.parseFloat(getComputedStyle(sticky).top)
+      const travel = bounds.height - sticky.getBoundingClientRect().height
+      window.scrollTo({ top: window.scrollY + bounds.top - top + travel * index / 4, behavior: 'instant' })
+    }, stage)
+  } else {
+    await chapter.getByRole('button', { name: stages[stage], exact: true }).click()
+  }
   await expect(chapter).toHaveAttribute('data-stage', stages[stage])
   await expect(chapter.getByRole('button', { name: stages[stage], exact: true })).toHaveAttribute('aria-current', 'step')
 }
@@ -58,30 +63,33 @@ test('the constellation follows page scroll and exposes equivalent keyboard cont
   await page.goto('/#instrument')
   await waitForHomepage(page)
   const chapter = page.locator('#instrument')
-  const viewport = chapter.locator('.constellation-viewport')
-  await expect(viewport).toHaveAttribute('data-renderer', 'ready', { timeout: 25000 })
-  await expect(chapter).toHaveAttribute('data-pinned', 'true')
+  const viewport = page.locator('.constellation-viewport')
+  const pinned = (page.viewportSize()?.width ?? 0) >= 900
+  await expect(viewport).toHaveAttribute('data-renderer', pinned ? 'ready' : 'projection', { timeout: 25000 })
+  await expect(chapter).toHaveAttribute('data-pinned', String(pinned))
   await expect(chapter.getByRole('button', { name: 'Previous stage' })).toBeDisabled()
   await expect(chapter.getByRole('heading', { name: 'A question takes shape.' })).toBeVisible()
-  const canvas = viewport.locator('canvas')
-  const specimen = await canvas.elementHandle()
-  const initialModel = await canvas.screenshot()
+  const model = pinned ? viewport.locator('canvas') : chapter.locator('.constellation-inline .constellation-projection')
+  const initialModel = await model.screenshot()
   await chapter.getByRole('button', { name: 'Next stage' }).press('Enter')
   await expect(chapter).toHaveAttribute('data-stage', 'Project')
   await expect(chapter.getByRole('heading', { name: 'Give the investigation a name.' })).toBeVisible()
-  await expect.poll(async () => (await canvas.screenshot()).equals(initialModel)).toBe(false)
+  await expect.poll(async () => (await model.screenshot()).equals(initialModel)).toBe(false)
   await chapter.getByRole('button', { name: 'Context', exact: true }).click()
   await expect(chapter).toHaveAttribute('data-stage', 'Context')
   await expect(chapter.getByText('Name and description', { exact: true })).toBeVisible()
 
   await goToStage(page, 3)
   await expect(chapter.getByRole('heading', { name: 'Find the right work among your projects.' })).toBeVisible()
-  expect(Math.round((await chapter.locator('.constellation-sticky').boundingBox())!.y)).toBe(70)
-  const beforeRotate = await canvas.screenshot()
-  await chapter.getByRole('button', { name: 'Rotate model right' }).press('Enter')
-  await expect.poll(async () => (await canvas.screenshot()).equals(beforeRotate)).toBe(false)
+  if (pinned) {
+    expect(Math.round((await chapter.locator('.constellation-sticky').boundingBox())!.y)).toBe(70)
+    const beforeRotate = await model.screenshot()
+    await chapter.getByRole('button', { name: 'Rotate model right' }).press('Enter')
+    await expect.poll(async () => (await model.screenshot()).equals(beforeRotate)).toBe(false)
+  } else {
+    await expect(viewport.locator('canvas')).toHaveCount(0)
+  }
   await goToStage(page, 4)
-  expect(await specimen?.evaluate((element) => element === document.querySelector('.constellation-viewport canvas'))).toBe(true)
   await expect(chapter.getByRole('heading', { name: 'Pick up where you left off.' })).toBeVisible()
   await expect(chapter.getByRole('link', { name: 'Open the sample workspace' })).toHaveAttribute('href', '#product')
   await expect(chapter.getByRole('button', { name: 'Next stage' })).toBeDisabled()
@@ -91,10 +99,64 @@ test('the constellation follows page scroll and exposes equivalent keyboard cont
   expect(failures).toEqual([])
 })
 
+test('one scene follows featured selection, menu and demo; a lost context restores the poster', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop-light', 'One browser fixture for persistent desktop WebGL')
+  await page.goto('/#instrument')
+  await waitForHomepage(page)
+  const field = page.locator('.constellation-viewport')
+  await expect(field).toHaveAttribute('data-renderer', 'ready', { timeout: 25000 })
+  const canvas = await field.locator('canvas').elementHandle()
+  expect(canvas).toBeTruthy()
+  const sameCanvas = () => canvas!.evaluate((node) => node === document.querySelector('.constellation-viewport canvas'))
+  await page.locator('#features').evaluate((element) => element.scrollIntoView({ behavior: 'instant' }))
+  await expect(field).toHaveAttribute('data-composition', 'map')
+  expect(await sameCanvas()).toBe(true)
+  const featured = page.locator('#examples')
+  await featured.evaluate((element) => element.scrollIntoView({ behavior: 'instant' }))
+  await expect(field).toHaveAttribute('data-composition', 'coasts')
+  await featured.getByRole('button', { name: 'Canopy temperature study' }).hover()
+  await expect(field).toHaveAttribute('data-composition', 'canopy')
+  await expect(featured.getByRole('heading', { name: /How much cooler/ })).toBeVisible()
+  const citations = featured.getByRole('button', { name: 'Citation networks' })
+  await citations.focus()
+  await expect(citations).toHaveAttribute('aria-pressed', 'true')
+  await expect(field).toHaveAttribute('data-composition', 'citations')
+  await expect(featured.getByRole('article', { name: 'Selected project preview' })
+    .getByText(/Review the references in a reading list/)).toBeVisible()
+  expect(await sameCanvas()).toBe(true)
+
+  const menu = page.getByRole('button', { name: 'Open site navigation' })
+  await menu.press('Enter')
+  const overlay = page.getByRole('dialog', { name: 'Explore ResearchOS' })
+  await expect(overlay.getByRole('button', { name: 'Close site navigation' })).toBeFocused()
+  await expect(overlay.getByRole('link', { name: /^Featured projects/ })).toHaveAttribute('aria-current', 'location')
+  await expect(field).toHaveAttribute('data-composition', 'menu')
+  expect(await sameCanvas()).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+  await expect(field).toHaveAttribute('data-composition', 'citations')
+  await featured.getByRole('link', { name: 'Open in sample workspace' }).click()
+  await expect(page.locator('#product').getByRole('heading', { name: 'Citation networks' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Open an investigation.' })).toBeFocused()
+  await expect(field).toHaveAttribute('data-visible', 'false')
+  expect(await sameCanvas()).toBe(true)
+
+  await page.locator('#instrument').evaluate((element) => element.scrollIntoView({ behavior: 'instant' }))
+  await canvas!.evaluate((node) => { node.dispatchEvent(new Event('webglcontextlost', { cancelable: true })) })
+  await expect(field).toHaveAttribute('data-renderer', 'projection')
+  await expect(field.locator('.projection-seed')).toBeVisible()
+  await page.locator('#instrument').getByRole('button', { name: 'Context', exact: true }).press('Enter')
+  await expect(page.locator('#instrument')).toHaveAttribute('data-stage', 'Context')
+})
+
 test('the introduction stays dismissible before the 3D bundle loads', async ({ page }) => {
   let release!: () => void
   const paused = new Promise<void>((resolve) => { release = resolve })
   await page.route(/\/assets\/ConstellationScene-.*\.js$/, async (route) => {
+    await paused
+    await route.continue()
+  })
+  await page.route(/\/assets\/geist-.*\.woff2$/, async (route) => {
     await paused
     await route.continue()
   })
@@ -107,6 +169,9 @@ test('the introduction stays dismissible before the 3D bundle loads', async ({ p
   await expect(page).toHaveURL(/\/register$/)
   await expect(page.getByRole('heading', { name: 'Create your workspace' })).toBeVisible()
   await page.getByRole('banner').getByRole('link', { name: 'ResearchOS home' }).click()
+  await waitForHomepage(page)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(page.locator('html')).not.toHaveAttribute('data-signature-entry', 'pending')
   await waitForHomepage(page)
 })
 
@@ -134,6 +199,11 @@ test('the map reveals the fields saved on the sample project', async ({ page }) 
   await expect(detail.getByText(/Catalog sediment samples from three transects/)).toBeVisible()
   await map.getByRole('button', { name: 'Name', exact: true }).click()
   await expect(detail.getByText(/Coastal sediment atlas/)).toBeVisible()
+  await page.getByRole('button', { name: 'Research context', exact: true }).click()
+  await map.getByRole('button', { name: 'Field notes', exact: true }).press('Enter')
+  await expect(detail.getByRole('heading', { name: 'Field notes' })).toBeVisible()
+  await expect(detail.getByText(/writing prompts for the project description/)).toBeVisible()
+  await page.getByRole('button', { name: 'Saved record', exact: true }).press('Enter')
   await detail.getByRole('link', { name: 'Open the sample workspace' }).click()
   await expect(page).toHaveURL(/#product$/)
 })
@@ -156,7 +226,7 @@ test('the sample workspace works through the menu, search, filters, tabs, and re
     const drawer = page.getByRole('dialog', { name: 'Explore ResearchOS' })
     await expect(drawer.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
     await expect(drawer.getByRole('link', { name: 'Create workspace' })).toHaveAttribute('href', '/register')
-    await expect(drawer.getByRole('link', { name: 'Constellation' })).toHaveAttribute('href', '#instrument')
+    await expect(drawer.getByRole('link', { name: /^Constellation/ })).toHaveAttribute('href', '#instrument')
     await drawer.getByRole('link', { name: 'Product overview' }).click()
     await expect(drawer).toBeHidden()
   } else {
@@ -198,14 +268,17 @@ test('reduced motion and unavailable WebGL preserve fully operable stages', asyn
   await page.goto('/#instrument')
   await waitForHomepage(page)
   const chapter = page.locator('#instrument')
+  const wide = (page.viewportSize()?.width ?? 0) >= 900
+  const poster = wide ? page.locator('.constellation-viewport') : chapter.locator('.constellation-inline')
   await expect(chapter).toHaveAttribute('data-pinned', 'false')
-  await expect(chapter.locator('.constellation-viewport')).toHaveAttribute('data-renderer', 'projection')
-  await expect(chapter.locator('.projection-seed')).toBeVisible()
+  await expect(page.locator('.constellation-viewport')).toHaveAttribute('data-renderer', 'projection')
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(poster.locator('.projection-seed')).toBeVisible()
   const last = chapter.getByRole('button', { name: 'Return', exact: true })
   await last.scrollIntoViewIfNeeded()
   const before = await page.evaluate(() => scrollY)
   await last.press('Enter')
-  await expect(chapter.locator('.projection-return')).toBeVisible()
+  await expect(poster.locator('.projection-return')).toBeVisible()
   expect(await page.evaluate(() => scrollY)).toBe(before)
 })
 
@@ -221,8 +294,9 @@ test('touch over the model scrolls the document', async ({ browser }, info) => {
     const page = await context.newPage()
     await page.goto('/#instrument')
     await waitForHomepage(page)
-    const viewport = page.locator('.constellation-viewport')
-    await expect(viewport).toHaveAttribute('data-renderer', 'ready', { timeout: 25000 })
+    const viewport = page.locator('.constellation-inline')
+    await viewport.scrollIntoViewIfNeeded()
+    await expect(page.locator('.constellation-viewport')).toHaveAttribute('data-renderer', 'projection')
     const before = await page.evaluate(() => scrollY)
     const bounds = (await viewport.boundingBox())!
     const x = bounds.x + bounds.width / 2
@@ -259,23 +333,49 @@ test('capture the public story and product at the six release viewports', async 
       const capture = await context.newPage()
       await capture.goto('/#instrument')
       await waitForHomepage(capture)
-      await expect(capture.locator('.constellation-viewport')).toHaveAttribute('data-renderer', 'ready', { timeout: 25000 })
+      await expect(capture.locator('.constellation-viewport'))
+        .toHaveAttribute('data-renderer', viewport.width >= 900 ? 'ready' : 'projection', { timeout: 25000 })
       await capture.evaluate(async () => { await document.fonts.ready })
       expect(await capture.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       const size = viewport.width + 'x' + viewport.height
       await capture.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+      await expect(capture.locator('.constellation-viewport')).toHaveAttribute('data-composition', 'opening')
       if (phone) {
-        await expect(capture.locator('.constellation-viewport canvas')).toBeInViewport({ ratio: 0.55 })
+        await expect(capture.locator('.hero-poster')).toBeInViewport({ ratio: 0.85 })
         await expect(capture.locator('.signature-editorial').getByRole('link', { name: 'Create workspace' })).toBeInViewport()
       }
       await capture.screenshot({ path: path.join(dir, size + '.png') })
       for (const index of viewport.width === 1440 || phone ? [0, 1, 2, 3, 4] : [2]) {
         await goToStage(capture, index)
         await capture.waitForTimeout(420)
-        await capture.screenshot({ path: path.join(dir, size + '-' + stages[index].toLowerCase() + '.png') })
+        const file = path.join(dir, size + '-' + stages[index].toLowerCase() + '.png')
+        if (viewport.width < 900) {
+          await capture.locator('#instrument').screenshot({ path: file, style: captureSectionStyle })
+        } else {
+          await capture.screenshot({ path: file })
+        }
       }
       await capture.locator('#features').evaluate((element) => element.scrollIntoView({ behavior: 'instant' }))
-      await capture.locator('#features').screenshot({ path: path.join(dir, size + '-map.png'), style: captureSectionStyle })
+      await expect(capture.locator('.constellation-viewport')).toHaveAttribute('data-composition', 'map')
+      await capture.waitForTimeout(420)
+      await capture.screenshot({ path: path.join(dir, size + '-map.png') })
+      await capture.locator('#examples').evaluate((element) => element.scrollIntoView({ behavior: 'instant' }))
+      await expect(capture.locator('.constellation-viewport')).toHaveAttribute('data-composition', 'coasts')
+      await capture.waitForTimeout(420)
+      await capture.screenshot({ path: path.join(dir, size + '-featured.png') })
+      if (viewport.width === 1440) {
+        for (const [name, pose] of [['Canopy temperature study', 'canopy'], ['Citation networks', 'citations']]) {
+          await capture.locator('#examples').getByRole('button', { name }).focus()
+          await expect(capture.locator('.constellation-viewport')).toHaveAttribute('data-composition', pose)
+          await capture.waitForTimeout(420)
+          await capture.screenshot({ path: path.join(dir, size + '-' + pose + '.png') })
+        }
+      }
+      await capture.getByRole('button', { name: 'Open site navigation' }).click()
+      await expect(capture.getByRole('dialog', { name: 'Explore ResearchOS' })).toBeVisible()
+      await capture.waitForTimeout(420)
+      await capture.screenshot({ path: path.join(dir, size + '-navigation.png') })
+      await capture.keyboard.press('Escape')
       await capture.locator('#product').screenshot({ path: path.join(dir, size + '-workspace.png'), style: captureSectionStyle })
       if (viewport.width === 1440) {
         await capture.getByRole('tab', { name: 'Overview' }).click()

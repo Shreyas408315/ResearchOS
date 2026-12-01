@@ -61,11 +61,46 @@
       #signature-bootstrap[data-stalled] a {
         display: block;
       }
+      .bootstrap-specimen {
+        display: grid;
+        position: relative;
+        width: 8rem;
+        height: 5rem;
+        place-items: center;
+      }
+      .bootstrap-specimen::before,
+      .bootstrap-specimen::after {
+        content: '';
+        position: absolute;
+        width: 7rem;
+        height: 2.35rem;
+        border: 1px solid var(--field-control, #718879);
+        border-radius: 50%;
+        transform: rotate(-27deg);
+      }
+      .bootstrap-specimen::after {
+        transform: rotate(29deg);
+      }
+      .bootstrap-specimen img {
+        z-index: 1;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .bootstrap-specimen::before,
+        .bootstrap-specimen::after {
+          animation: bootstrap-orbit 340ms ease-out both;
+        }
+        @keyframes bootstrap-orbit {
+          from { opacity: 0; scale: 0.78; }
+          to { opacity: 1; scale: 1; }
+        }
+      }
     </style>
   </head>
   <body>
     <div id="signature-bootstrap">
-      <img src="/mark.svg" width="54" height="54" alt="" />
+      <span class="bootstrap-specimen" aria-hidden="true">
+        <img src="/mark.svg" width="54" height="54" alt="" />
+      </span>
       <span role="status">Starting ResearchOS…</span>
       <a href="/">Reload ResearchOS</a>
     </div>

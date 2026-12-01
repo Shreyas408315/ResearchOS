@@ -1,4 +1,4 @@
-import { sampleInvestigation } from '../workspace-preview/samples'
+import { sampleInvestigation, type FeaturedSampleId } from '../workspace-preview/samples'
 
 export const stages = [
   {
@@ -33,6 +33,8 @@ export const stages = [
 ] as const
 
 export const lastStage = stages.length - 1
+
+export type ScenePose = 'opening' | 'story' | 'map' | 'menu' | FeaturedSampleId
 
 export type SceneColors = {
   plate: string

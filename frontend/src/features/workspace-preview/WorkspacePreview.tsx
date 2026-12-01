@@ -16,35 +16,7 @@ import { Button } from '../../components/ui/button'
 import ProjectChart from '../../components/ProjectChart'
 import { formatDate } from '../../components/UI'
 import { projectOverview } from '../../lib/projectOverview'
-import { sampleInvestigation } from './samples'
-
-const sampleContent = [
-  sampleInvestigation,
-  {
-    id: 'canopy',
-    name: 'Canopy temperature study',
-    created: 3,
-    updated: 1,
-    description:
-      'Compare readings across shaded and exposed plots. Record sensor placement and revisit the results after peak afternoon heating.',
-  },
-  {
-    id: 'citations',
-    name: 'Citation networks',
-    created: 1,
-    updated: 1,
-    description:
-      'Review the references in a reading list. Record the papers that appear across disciplines and identify connections to follow up.',
-  },
-  {
-    id: 'imaging',
-    name: 'Microscopy methods',
-    created: 14,
-    updated: 12,
-    description:
-      'Summarize the sample preparation and settings used in published fluorescence imaging workflows.',
-  },
-] as const
+import { sampleContent, sampleInvestigation, type FeaturedSampleId } from './samples'
 
 function createSamples() {
   const today = new Date()
@@ -57,12 +29,18 @@ function createSamples() {
   }))
 }
 
-export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
+export function WorkspacePreview({
+  signedIn,
+  initialProject = sampleInvestigation.id,
+}: {
+  signedIn: boolean
+  initialProject?: FeaturedSampleId
+}) {
   const [projects] = useState(createSamples)
   const [tab, setTab] = useState('projects')
   const [search, setSearch] = useState('')
   const [updatedWithin, setUpdatedWithin] = useState(0)
-  const [selected, setSelected] = useState<string>(projects[0].id)
+  const [selected, setSelected] = useState<string>(initialProject)
   const reduced = useReducedMotion()
   const projectTab = useRef<HTMLButtonElement>(null)
   const detail = useRef<HTMLDivElement>(null)
@@ -87,7 +65,7 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
   }
 
   return (
-    <section id="product" className="signature-product">
+    <section id="product" className="signature-product" aria-labelledby="sample-workspace-title" tabIndex={-1}>
       <div className="research-bound">
         <div className="chapter-heading field-theme">
           <div>
@@ -97,8 +75,8 @@ export function WorkspacePreview({ signedIn }: { signedIn: boolean }) {
             </h2>
           </div>
           <p>
-            The coastal atlas is already open. Search the library or switch to Overview to revisit
-            recent projects.
+            Search the library, open a project, or switch to Overview to see how the workspace
+            helps you return to recent work.
           </p>
         </div>
         <Tabs.Root value={tab} onValueChange={setTab} className="demo-shell signature-demo">

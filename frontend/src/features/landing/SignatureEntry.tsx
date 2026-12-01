@@ -3,11 +3,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 
 const visitKey = 'researchos.entry.v2'
 
-export function useSignatureEntry() {
+export function useSignatureEntry(visualReady: boolean) {
   const [active, setActive] = useState(
     () => document.documentElement.dataset.signatureEntry === 'pending',
   )
-  const reduced = useReducedMotion() === true
+  const [fontReady, setFontReady] = useState(false)
   const restoreFocus = useRef(false)
   const finish = useCallback((skipped = false) => {
     restoreFocus.current = skipped || Boolean(document.activeElement?.closest('.signature-entry'))
@@ -31,17 +31,17 @@ export function useSignatureEntry() {
     if (!active) return
     let alive = true
     const deadline = window.setTimeout(() => finish(), 900)
-    const firstLook = new Promise<void>((resolve) => window.setTimeout(resolve, reduced ? 0 : 400))
-    void Promise.allSettled([document.fonts.load('500 1rem "Geist Variable"'), firstLook]).then(
-      () => {
-        if (alive) finish()
-      },
-    )
+    const useAvailableFont = () => { if (alive) setFontReady(true) }
+    void document.fonts.load('500 1rem "Geist Variable"').then(useAvailableFont, useAvailableFont)
     return () => {
       alive = false
       window.clearTimeout(deadline)
     }
-  }, [active, finish, reduced])
+  }, [active, finish])
+
+  useEffect(() => {
+    if (active && visualReady && fontReady) finish()
+  }, [active, finish, fontReady, visualReady])
 
   function focusAfterEntry() {
     if (restoreFocus.current) document.getElementById('main')?.focus({ preventScroll: true })

@@ -5,6 +5,7 @@ import {
   AmbientLight,
   BufferAttribute,
   BufferGeometry,
+  Color,
   CubicBezierCurve3,
   DirectionalLight,
   ExtrudeGeometry,
@@ -24,7 +25,8 @@ import {
 } from 'three'
 import { useMotionValueEvent, type MotionValue } from 'motion/react'
 import { SceneBoundary } from './SceneBoundary'
-import type { SceneColors } from './constellation'
+import type { FeaturedSampleId } from '../workspace-preview/samples'
+import type { SceneColors, ScenePose } from './constellation'
 
 extend({
   AmbientLight, BufferAttribute, BufferGeometry, DirectionalLight, Group, LineBasicMaterial,
@@ -34,10 +36,10 @@ extend({
 type Point = [number, number, number]
 type SceneProps = {
   progress: MotionValue<number>
+  pose: MotionValue<ScenePose>
   yaw: MotionValue<number>
   colors: SceneColors
   running: MotionValue<boolean>
-  reduced: MotionValue<boolean>
   onReady: () => void
   onFailure: () => void
 }
@@ -70,12 +72,21 @@ const outerTrack = loop(4.05, -1.26, 0.49)
 const innerTrack = loop(3.48, -1.26, 0.47)
 const seedTrack = loop(1.36, 0, 0.75, 0.53)
 const seedMeridian = loop(1.00, 0, 0.88, -0.62)
+const calibration = new Float32Array(Array.from({ length: 32 }, (_, index) => {
+  const angle = index * Math.PI / 16
+  const length = index % 4 === 0 ? 0.16 : 0.075
+  const outer = 4.05
+  return [
+    Math.cos(angle) * outer, -1.26, Math.sin(angle) * outer * 0.49,
+    Math.cos(angle) * (outer - length), -1.26, Math.sin(angle) * (outer - length) * 0.49,
+  ]
+}).flat())
 
 const archive = [
-  { position: [-3, 0.04, -1.37], angle: 0.35, scale: 0.68 },
-  { position: [2.30, 0.28, -0.83], angle: -0.21, scale: 0.73 },
-  { position: [3.31, -0.19, -1.90], angle: -0.35, scale: 0.58 },
-] satisfies { position: Point; angle: number; scale: number }[]
+  { id: 'coasts', position: [-3, 0.10, -1.33], angle: 0.35, scale: 0.67 },
+  { id: 'canopy', position: [1.72, 0.63, -1.34], angle: -0.21, scale: 0.69 },
+  { id: 'citations', position: [3.05, -0.21, -0.63], angle: -0.35, scale: 0.58 },
+] satisfies { id: FeaturedSampleId; position: Point; angle: number; scale: number }[]
 const indexRail = segments([[-3.8, -1.06, -1.79], [-2.8, -1.06, -1.21], [2.15, -1.06, -1.05], [3.85, -1.06, -1.94]])
 const contextLinks = segments([[-1.45, 0.69, -0.38], [-0.75, 0.41, 0.08], [0.72, 0.22, 0.08], [1.48, -0.37, -0.37]])
 const returnPath = new CubicBezierCurve3(
@@ -99,6 +110,49 @@ const nameLines = writing([1.28, 0.85], -0.57, 0.53, 0.15)
 const descriptionLines = writing([1.84, 1.36, 1.56, 0.96], -0.94, 0.05, 0.19)
 const nameGuide = writing([1.86], -0.94, 0.26, 0)
 
+const featuredMarks: Record<FeaturedSampleId, Float32Array> = {
+  coasts: new Float32Array(Array.from({ length: 3 }, (_, row) => segments(
+    Array.from({ length: 22 }, (_, index): Point => [
+      -0.92 + index * 0.086, -0.14 - row * 0.19 + Math.sin(index / 4 + row * 0.66) * 0.11, 0,
+    ]),
+  )).flatMap((line) => Array.from(line))),
+  canopy: new Float32Array([-0.63, 0, 0.63].flatMap((x, index) => [
+    ...segments([[x - 0.24, -0.04, 0], [x + 0.24, -0.04, 0], [x + 0.24, -0.62, 0], [x - 0.24, -0.62, 0]], true),
+    ...writing([0.30, 0.23], x - 0.15, -0.22 - index * 0.06, 0.10),
+  ])),
+  citations: new Float32Array([
+    ...segments([[-0.91, -0.43, 0], [-0.52, -0.12, 0], [0.05, -0.49, 0], [0.56, -0.15, 0], [0.92, -0.42, 0]]),
+    ...segments([[-0.91, -0.43, 0], [0.05, -0.49, 0], [0.92, -0.42, 0]]),
+    ...segments([[-0.52, -0.12, 0], [0.56, -0.15, 0]]),
+    ...([[-0.91, -0.43], [-0.52, -0.12], [0.05, -0.49], [0.56, -0.15], [0.92, -0.42]].flatMap(([x, y]) =>
+      Array.from(segments([[x, y + 0.06, 0], [x + 0.06, y, 0], [x, y - 0.06, 0], [x - 0.06, y, 0]], true)),
+    )),
+  ]),
+}
+
+type PlateFace = 'project' | 'name' | 'description' | FeaturedSampleId
+
+const plateMarks: Record<PlateFace, Float32Array> = {
+  project: new Float32Array([...nameGuide, ...nameLines, ...descriptionLines, ...stamp]),
+  name: new Float32Array([...nameGuide, ...nameLines, ...stamp]),
+  description: new Float32Array([...nameGuide, ...descriptionLines, ...stamp]),
+  coasts: new Float32Array([...nameGuide, ...nameLines, ...featuredMarks.coasts]),
+  canopy: new Float32Array([...nameGuide, ...nameLines, ...featuredMarks.canopy]),
+  citations: new Float32Array([...nameGuide, ...nameLines, ...featuredMarks.citations]),
+}
+
+const fieldPoses: Record<ScenePose, {
+  turn: number; pitch: number; lift: number; scale: number; seed: number; sample?: FeaturedSampleId
+}> = {
+  opening: { turn: 0.28, pitch: -0.10, lift: 0.25, scale: 1.04, seed: 1.67 },
+  story: { turn: 0.08, pitch: 0, lift: 0.05, scale: 1, seed: 1.47 },
+  map: { turn: -0.32, pitch: -0.10, lift: 0.12, scale: 0.93, seed: 1.35 },
+  menu: { turn: -0.42, pitch: -0.19, lift: 0.26, scale: 1.02, seed: 1.4 },
+  coasts: { turn: 0.10, pitch: 0.15, lift: 0.25, scale: 1.02, seed: 1.32, sample: 'coasts' },
+  canopy: { turn: -0.37, pitch: -0.16, lift: 0.3, scale: 1.01, seed: 1.32, sample: 'canopy' },
+  citations: { turn: 0.42, pitch: 0.04, lift: 0.25, scale: 1, seed: 1.32, sample: 'citations' },
+}
+
 function Trace({
   data, color, opacity = 1, geometry,
 }: {
@@ -118,17 +172,20 @@ function Trace({
 }
 
 function RecordPlate({
-  geometry, colors, part,
+  geometry, colors, part, face, variants,
 }: {
   geometry: ExtrudeGeometry
   colors: SceneColors
-  part: 'project' | 'name' | 'description' | 'library'
+  part: PlateFace
+  face?: React.RefObject<MeshStandardMaterial | null>
+  variants?: React.RefObject<Group | null>
 }) {
   const primary = part === 'project'
   return (
     <>
       <mesh geometry={geometry}>
         <meshStandardMaterial
+          ref={face}
           attach="material-0"
           color={primary ? colors.plate : colors.surface}
           roughness={primary ? 0.43 : 0.58}
@@ -139,10 +196,16 @@ function RecordPlate({
       <group position-z={0.154}>
         <Trace data={folioEdge} color={colors.trace} opacity={primary ? 0.76 : 0.44} />
         <Trace data={faceNotch} color={colors.light} opacity={0.67} />
-        {part !== 'description' && <Trace data={nameLines} color={colors.light} opacity={primary ? 0.94 : 0.73} />}
-        {part !== 'name' && <Trace data={descriptionLines} color={colors.trace} opacity={primary ? 0.68 : 0.46} />}
-        <Trace data={nameGuide} color={colors.light} opacity={0.36} />
-        <Trace data={stamp} color={colors.trace} opacity={0.5} />
+        {variants ? (
+          <group ref={variants}>
+            {Object.entries(plateMarks).filter(([id]) => id !== 'name' && id !== 'description')
+              .map(([id, data]) => (
+                <group key={id} name={id} visible={id === part}>
+                  <Trace data={data} color={colors.light} opacity={0.83} />
+                </group>
+              ))}
+          </group>
+        ) : <Trace data={plateMarks[part]} color={colors.trace} opacity={0.65} />}
       </group>
     </>
   )
@@ -150,12 +213,14 @@ function RecordPlate({
 
 const revealAt = (progress: number, start: number, end: number) => MathUtils.smoothstep(progress, start, end)
 
-function FieldScene({ progress, yaw, colors, running, reduced, onReady }: SceneProps) {
+function FieldScene({ progress, pose, yaw, colors, running, onReady }: SceneProps) {
   const composition = useRef<Group>(null!)
   const seed = useRef<Group>(null!)
   const loops = useRef<Group>(null!)
   const project = useRef<Group>(null!)
   const plate = useRef<Group>(null!)
+  const plateFace = useRef<MeshStandardMaterial>(null!)
+  const variants = useRef<Group>(null!)
   const nameField = useRef<Group>(null!)
   const descriptionField = useRef<Group>(null!)
   const connectors = useRef<Group>(null!)
@@ -165,12 +230,21 @@ function FieldScene({ progress, yaw, colors, running, reduced, onReady }: SceneP
   const endpoint = useRef<Mesh>(null!)
   const level = useRef(progress.get())
   const angle = useRef(yaw.get())
+  const previewScale = useRef(pose.get() in featuredMarks ? 1 : 0)
+  const seedScale = useRef(fieldPoses[pose.get()].seed)
+  const activeSample = useRef<FeaturedSampleId | undefined>(undefined)
   const firstFrame = useRef(false)
   const readyFrame = useRef(0)
   const camera = useThree((state) => state.camera) as OrthographicCamera
   const { height, width } = useThree((state) => state.size)
   const invalidate = useThree((state) => state.invalidate)
   const setFrameloop = useThree((state) => state.setFrameloop)
+  const tints = useMemo(() => ({
+    project: new Color(colors.plate),
+    coasts: new Color(colors.plate).lerp(new Color(colors.trace), 0.16),
+    canopy: new Color(colors.plate).lerp(new Color(colors.surface), 0.48),
+    citations: new Color(colors.plate).lerp(new Color(colors.guide), 0.56),
+  }), [colors])
   const geometry = useMemo(() => new ExtrudeGeometry(profile, {
     depth: 0.12,
     bevelEnabled: true,
@@ -186,15 +260,15 @@ function FieldScene({ progress, yaw, colors, running, reduced, onReady }: SceneP
 
   useMotionValueEvent(progress, 'change', requestFrame)
   useMotionValueEvent(yaw, 'change', requestFrame)
-  useMotionValueEvent(reduced, 'change', requestFrame)
+  useMotionValueEvent(pose, 'change', requestFrame)
   useMotionValueEvent(running, 'change', (visible) => {
     setFrameloop(visible ? 'demand' : 'never')
     if (visible) invalidate()
   })
 
   useLayoutEffect(() => {
-    camera.zoom = Math.min(width / (width < 560 ? 8.7 : 9.5), height / 4.05)
-    camera.lookAt(0, 0.04, 0)
+    camera.zoom = Math.min(width / 8.95, height / 4.65)
+    camera.lookAt(0, 0.08, 0)
     camera.updateProjectionMatrix()
     invalidate()
   }, [camera, width, height, invalidate])
@@ -205,12 +279,21 @@ function FieldScene({ progress, yaw, colors, running, reduced, onReady }: SceneP
   }, [geometry])
 
   useFrame((_, elapsed) => {
-    const still = reduced.get()
     const delta = Math.min(elapsed, 1 / 30)
     const targetLevel = progress.get()
-    const targetAngle = yaw.get()
-    level.current = still ? targetLevel : MathUtils.damp(level.current, targetLevel, 22, delta)
-    angle.current = still ? targetAngle : MathUtils.damp(angle.current, targetAngle, 19, delta)
+    const currentPose = pose.get()
+    const frame = fieldPoses[currentPose]
+    const targetAngle = currentPose === 'story' ? yaw.get() : 0
+    let moving = false
+    function approach(value: number, target: number, speed = 15) {
+      if (Math.abs(value - target) < 0.001) return target
+      moving = true
+      return MathUtils.damp(value, target, speed, delta)
+    }
+    level.current = approach(level.current, targetLevel, 22)
+    angle.current = approach(angle.current, targetAngle, 19)
+    seedScale.current = approach(seedScale.current, frame.seed)
+    previewScale.current = approach(previewScale.current, frame.sample ? 1 : 0)
     const t = level.current
     const form = revealAt(t, 0.06, 0.95)
     const unfold = revealAt(t, 1.05, 1.96)
@@ -218,17 +301,27 @@ function FieldScene({ progress, yaw, colors, running, reduced, onReady }: SceneP
     const resume = revealAt(t, 3.04, 3.96)
     const fieldSpread = unfold * (1 - shelve)
 
-    composition.current.rotation.set(0, angle.current + 0.14 - 0.30 * form + 0.16 * shelve, 0)
-    composition.current.position.y = 0.06 * (1 - form)
-    composition.current.scale.setScalar(width < 560 ? 1 - 0.12 * shelve : 1)
+    const turn = frame.turn - 0.19 * form + 0.14 * shelve
+    const rig = composition.current
+    rig.rotation.x = approach(rig.rotation.x, frame.pitch)
+    rig.rotation.y = approach(rig.rotation.y, turn + 0.06 * angle.current)
+    rig.position.y = approach(rig.position.y, frame.lift)
+    rig.scale.setScalar(approach(rig.scale.x, frame.scale))
     project.current.position.set(-0.57 * shelve * (1 - resume), 0.01 + 0.17 * resume, 0.52 * resume)
-    project.current.scale.setScalar(1 - 0.20 * shelve + 0.31 * resume)
-    project.current.rotation.set(-0.18 * (1 - form) + 0.02, 0.13 - shelve * 0.10, 0)
+    project.current.scale.setScalar(1 - 0.20 * shelve + 0.31 * resume + 0.68 * previewScale.current)
+    project.current.rotation.set(-0.18 * (1 - form) + 0.02, 0.13 - shelve * 0.10 + angle.current, 0)
+    if (frame.sample !== activeSample.current) {
+      activeSample.current = frame.sample
+      for (const layer of variants.current.children) layer.visible = layer.name === (frame.sample ?? 'project')
+    }
+    const tint = tints[frame.sample ?? 'project']
+    const face = plateFace.current.color
+    face.setRGB(approach(face.r, tint.r), approach(face.g, tint.g), approach(face.b, tint.b))
     plate.current.visible = form > 0.005
     plate.current.scale.set(0.28 + 0.72 * form, Math.max(0.008, form), 0.82 + 0.18 * form)
 
-    seed.current.position.set(-0.83 * form, 0.61 * form, 0.25 * form)
-    seed.current.scale.setScalar(1 - 0.82 * form)
+    seed.current.position.set(-0.83 * form, 0.27 + 0.34 * form, 0.25 * form)
+    seed.current.scale.setScalar(seedScale.current * (1 - form) + 0.18 * form)
     seed.current.rotation.set(0.22 * form, 0.38 + 0.42 * form, 0.13)
     loops.current.scale.setScalar(1 - 0.94 * form)
     loops.current.visible = form < 0.96
@@ -254,8 +347,7 @@ function FieldScene({ progress, yaw, colors, running, reduced, onReady }: SceneP
       firstFrame.current = true
       readyFrame.current = requestAnimationFrame(onReady)
     }
-    const moving = Math.abs(t - targetLevel) > 0.001 || Math.abs(angle.current - targetAngle) > 0.001
-    if (!still && running.get() && moving) invalidate()
+    if (running.get() && moving) invalidate()
   })
 
   return (
@@ -268,6 +360,7 @@ function FieldScene({ progress, yaw, colors, running, reduced, onReady }: SceneP
         <Trace data={baseAxis} color={colors.guide} opacity={0.26} />
         <Trace data={outerTrack} color={colors.guide} opacity={0.50} />
         <Trace data={innerTrack} color={colors.trace} opacity={0.22} />
+        <Trace data={calibration} color={colors.trace} opacity={0.39} />
         <group ref={connectors}>
           <Trace data={contextLinks} color={colors.trace} opacity={0.71} />
         </group>
@@ -275,21 +368,21 @@ function FieldScene({ progress, yaw, colors, running, reduced, onReady }: SceneP
         <group ref={descriptionField}><RecordPlate geometry={geometry} colors={colors} part="description" /></group>
         <group ref={library}>
           <Trace data={indexRail} color={colors.trace} opacity={0.58} />
-          {archive.map(({ position, angle: rotation, scale }) => (
-            <group key={position[0]} position={position} rotation={[0.04, rotation, 0]} scale={scale}>
-              <RecordPlate geometry={geometry} colors={colors} part="library" />
+          {archive.map(({ id, position, angle: rotation, scale }) => (
+            <group key={id} position={position} rotation={[0.04, rotation, 0]} scale={scale}>
+              <RecordPlate geometry={geometry} colors={colors} part={id} />
             </group>
           ))}
         </group>
         <group ref={project}>
-          <group ref={plate}><RecordPlate geometry={geometry} colors={colors} part="project" /></group>
+          <group ref={plate}><RecordPlate geometry={geometry} colors={colors} part="project" face={plateFace} variants={variants} /></group>
           <group ref={seed}>
-            <mesh>
+            <mesh scale={[1, 1.18, 1]}>
               <octahedronGeometry args={[0.57, 0]} />
               <meshStandardMaterial color={colors.plate} emissive={colors.trace} emissiveIntensity={0.42} roughness={0.38} />
             </mesh>
             <group ref={loops}>
-              <mesh scale={1.28}>
+              <mesh scale={[1.21, 1.43, 1.21]}>
                 <octahedronGeometry args={[0.57, 0]} />
                 <meshBasicMaterial color={colors.light} opacity={0.66} wireframe transparent toneMapped={false} />
               </mesh>
@@ -312,7 +405,7 @@ function FieldScene({ progress, yaw, colors, running, reduced, onReady }: SceneP
 
 export default function ConstellationScene(props: SceneProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const { progress, yaw, colors, running, reduced, onReady, onFailure } = props
+  const { progress, pose, yaw, colors, running, onReady, onFailure } = props
 
   useEffect(() => {
     const element = canvas.current
@@ -345,10 +438,8 @@ export default function ConstellationScene(props: SceneProps) {
         if (!active) return
         const store = surface.render(
           <SceneBoundary onFailure={onFailure}>
-            <FieldScene
-              progress={progress} yaw={yaw} colors={colors} running={running}
-              reduced={reduced} onReady={onReady} onFailure={onFailure}
-            />
+            <FieldScene progress={progress} pose={pose} yaw={yaw} colors={colors} running={running}
+              onReady={onReady} onFailure={onFailure} />
           </SceneBoundary>,
         )
         resize = new ResizeObserver(() => {
@@ -370,7 +461,7 @@ export default function ConstellationScene(props: SceneProps) {
       element.removeEventListener('webglcontextlost', loseContext)
       surface?.unmount()
     }
-  }, [progress, yaw, colors, running, reduced, onReady, onFailure])
+  }, [progress, pose, yaw, colors, running, onReady, onFailure])
 
   return <canvas ref={canvas} aria-hidden="true" />
 }

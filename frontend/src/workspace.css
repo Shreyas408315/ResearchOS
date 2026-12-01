@@ -1148,6 +1148,33 @@
   font-size: var(--type-label);
 }
 
+.finder-tools kbd {
+  display: none;
+}
+
+@media (min-width: 1150px) {
+  .finder-tools {
+    position: relative;
+  }
+  .finder-tools .finder-trigger {
+    padding-inline-end: 4rem;
+  }
+  .finder-tools kbd {
+    display: inline-block;
+    position: absolute;
+    inset-inline-end: var(--space-3);
+    top: 50%;
+    translate: 0 -50%;
+    pointer-events: none;
+    padding: 0.12rem var(--space-1);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--type-meta);
+  }
+}
+
 .project-finder {
   display: grid;
   gap: var(--space-3);

@@ -1,9 +1,6 @@
 [data-signature-entry='pending'] .skip {
   visibility: hidden;
 }
-html:has(.signature-landing) {
-  scrollbar-gutter: stable;
-}
 html[data-signature-entry='pending'] {
   overflow: hidden;
 }
