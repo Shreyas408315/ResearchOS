@@ -32,6 +32,7 @@ export function useLandingStory(main: RefObject<HTMLElement | null>) {
     let measurement = 0
 
     function update() {
+      if (!points.length) return
       // The header and section opening have passed before the backdrop changes pose.
       const scan = scrollY + Math.min(innerHeight * 0.24, 170)
       let nextSection: LandingSection = 'top'
@@ -87,8 +88,11 @@ export function useLandingStory(main: RefObject<HTMLElement | null>) {
     const destination = sectionFromHash()
     if (destination !== 'top') {
       document.getElementById(destination)?.scrollIntoView({ behavior: 'instant' })
+      measure()
+    } else {
+      // The opening already has its correct pose. Measure its scroll range after the commit.
+      scheduleMeasure()
     }
-    measure()
     return () => {
       cancelAnimationFrame(measurement)
       observer.disconnect()

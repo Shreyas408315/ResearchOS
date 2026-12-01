@@ -569,6 +569,16 @@ a.constellation-evidence {
   padding-block: clamp(3rem, 8vw, 8rem) var(--space-6);
 }
 
+.sample-workspace-placeholder {
+  min-height: 31.25rem;
+}
+
+@media (max-width: 720px) {
+  .sample-workspace-placeholder {
+    min-height: 45rem;
+  }
+}
+
 .research-closing.field-theme {
   background: radial-gradient(ellipse 31rem 16rem at 28% 76%, var(--field-volume-glow), transparent), var(--field-bg);
 }

@@ -83,7 +83,8 @@ export default function Landing() {
             rotate={(direction) => yaw.set(Math.max(-0.65, Math.min(0.65, yaw.get() + direction * 0.28)))} />
           <ResearchStory onInspect={setInspected} />
           <FeaturedProjects onPreview={setSample} onOpen={openSample} />
-          <WorkspacePreview key={preview.visit} initialProject={preview.id} signedIn={!!user} />
+          <WorkspacePreview key={preview.visit} initialProject={preview.id} signedIn={!!user}
+            eager={preview.visit > 0} />
           <section className="research-closing field-theme" id="start">
             <div className="research-bound closing-layout closing-invitation">
               <div>

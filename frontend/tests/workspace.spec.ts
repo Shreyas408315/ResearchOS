@@ -63,7 +63,11 @@ test('register, resume setup, manage projects, and restore the session', async (
   const password = testPassword()
   const pageErrors: string[] = []
   page.on('pageerror', (e) => pageErrors.push(e.message))
-  await page.goto('/register')
+  await page.goto('/')
+  await expect(page.locator('.signature-entry')).toHaveCount(0)
+  await page.locator('#top').getByRole('link', { name: 'Create workspace', exact: true }).click()
+  await expect(page).toHaveURL(/\/register$/)
+  await page.reload()
   await expect(page.getByRole('heading', { name: 'Create your workspace' })).toBeVisible()
   expect(await page.evaluate(() => performance.getEntriesByType('resource').some(({ name }) => /\/assets\/(three-|ConstellationScene-)/.test(name)))).toBe(false)
   await accessible(page)

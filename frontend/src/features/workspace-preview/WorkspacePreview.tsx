@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Tabs } from '@base-ui/react/tabs'
 import {
@@ -32,10 +32,55 @@ function createSamples() {
 export function WorkspacePreview({
   signedIn,
   initialProject = sampleInvestigation.id,
+  eager = false,
 }: {
   signedIn: boolean
   initialProject?: FeaturedSampleId
+  eager?: boolean
 }) {
+  const section = useRef<HTMLElement>(null)
+  const [visible, setVisible] = useState(() => eager || location.hash === '#product')
+
+  useEffect(() => {
+    const element = section.current
+    if (visible || !element) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setVisible(true)
+    }, { rootMargin: '640px 0px' })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [visible])
+
+  return (
+    <section ref={section} id="product" className="signature-product" aria-labelledby="sample-workspace-title"
+      tabIndex={-1} onFocus={() => setVisible(true)}>
+      <div className="research-bound">
+        <div className="chapter-heading field-theme">
+          <div>
+            <p className="research-kicker">Sample workspace</p>
+            <h2 id="sample-workspace-title" tabIndex={-1}>
+              Open an investigation.
+            </h2>
+          </div>
+          <p>
+            Search the library, open a project, or switch to Overview to see how the workspace
+            helps you return to recent work.
+          </p>
+        </div>
+        {visible ? <WorkspaceDemo initialProject={initialProject} /> :
+          <div className="sample-workspace-placeholder" aria-hidden="true" />}
+        <div className="demo-caption field-theme">
+          <Link to={signedIn ? '/dashboard' : '/register'}>
+            {signedIn ? 'Open your workspace' : 'Create your own workspace'}{' '}
+            <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function WorkspaceDemo({ initialProject }: { initialProject: FeaturedSampleId }) {
   const [projects] = useState(createSamples)
   const [tab, setTab] = useState('projects')
   const [search, setSearch] = useState('')
@@ -65,175 +110,153 @@ export function WorkspacePreview({
   }
 
   return (
-    <section id="product" className="signature-product" aria-labelledby="sample-workspace-title" tabIndex={-1}>
-      <div className="research-bound">
-        <div className="chapter-heading field-theme">
-          <div>
-            <p className="research-kicker">Sample workspace</p>
-            <h2 id="sample-workspace-title" tabIndex={-1}>
-              Open an investigation.
-            </h2>
+    <Tabs.Root value={tab} onValueChange={setTab} className="demo-shell signature-demo">
+      <div className="demo-top">
+        <span>
+          <img src="/mark.svg" width="25" height="25" alt="" /> ResearchOS{' '}
+          <span className="demo-slash">/</span> Workspace preview
+        </span>
+        <span className="demo-sample">
+          <span />
+          Sample data
+        </span>
+      </div>
+      <Tabs.List
+        activateOnFocus
+        aria-label="Sample workspace views"
+        className="signature-demo-tabs"
+      >
+        <Tabs.Tab value="projects" ref={projectTab}>
+          <Folders size={17} aria-hidden="true" /> Projects
+        </Tabs.Tab>
+        <Tabs.Tab value="overview">
+          <LayoutDashboard size={17} aria-hidden="true" /> Overview
+        </Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="projects" className="demo-tab-panel signature-library">
+        <div className="signature-list">
+          <div className="demo-library-heading">
+            <h3>Project library</h3>
+            <output>
+              {filtered.length} {filtered.length === 1 ? 'project' : 'projects'}
+            </output>
           </div>
-          <p>
-            Search the library, open a project, or switch to Overview to see how the workspace
-            helps you return to recent work.
-          </p>
-        </div>
-        <Tabs.Root value={tab} onValueChange={setTab} className="demo-shell signature-demo">
-          <div className="demo-top">
-            <span>
-              <img src="/mark.svg" width="25" height="25" alt="" /> ResearchOS{' '}
-              <span className="demo-slash">/</span> Workspace preview
-            </span>
-            <span className="demo-sample">
-              <span />
-              Sample data
-            </span>
+          <div className="demo-filters">
+            <ProjectSearch value={search} onChange={setSearch} />
+            <label className="filter-control">
+              <select
+                aria-label="Filter sample projects"
+                value={updatedWithin}
+                onChange={(event) => setUpdatedWithin(Number(event.target.value))}
+              >
+                <option value={0}>Any time</option>
+                <option value={7}>Last 7 days</option>
+                <option value={30}>Last 30 days</option>
+              </select>
+              <ChevronDown size={14} aria-hidden="true" />
+            </label>
           </div>
-          <Tabs.List
-            activateOnFocus
-            aria-label="Sample workspace views"
-            className="signature-demo-tabs"
-          >
-            <Tabs.Tab value="projects" ref={projectTab}>
-              <Folders size={17} aria-hidden="true" /> Projects
-            </Tabs.Tab>
-            <Tabs.Tab value="overview">
-              <LayoutDashboard size={17} aria-hidden="true" /> Overview
-            </Tabs.Tab>
-          </Tabs.List>
-          <Tabs.Panel value="projects" className="demo-tab-panel signature-library">
-            <div className="signature-list">
-              <div className="demo-library-heading">
-                <h3>Project library</h3>
-                <output>
-                  {filtered.length} {filtered.length === 1 ? 'project' : 'projects'}
-                </output>
-              </div>
-              <div className="demo-filters">
-                <ProjectSearch value={search} onChange={setSearch} />
-                <label className="filter-control">
-                  <select
-                    aria-label="Filter sample projects"
-                    value={updatedWithin}
-                    onChange={(event) => setUpdatedWithin(Number(event.target.value))}
-                  >
-                    <option value={0}>Any time</option>
-                    <option value={7}>Last 7 days</option>
-                    <option value={30}>Last 30 days</option>
-                  </select>
-                  <ChevronDown size={14} aria-hidden="true" />
-                </label>
-              </div>
-              {project ? (
-                <ul className="signature-rows">
-                  {filtered.map((item) => (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        aria-pressed={item.id === project.id}
-                        onClick={() => {
-                          setSelected(item.id)
-                          if (matchMedia('(max-width: 720px)').matches) {
-                            detail.current?.focus({ preventScroll: true })
-                            detail.current?.scrollIntoView({ block: 'nearest' })
-                          }
-                        }}
-                      >
-                        <span className="project-symbol">
-                          <Folder size={17} aria-hidden="true" />
-                        </span>
-                        <span className="row-label">
-                          <strong>{item.name}</strong>
-                        </span>
-                        <time dateTime={item.updated_at}>{formatDate(item.updated_at)}</time>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="demo-empty signature-empty">
-                  <FolderOpen size={22} aria-hidden="true" />
-                  <p>No matching projects</p>
-                  <Button
-                    variant="outline"
-                    size="sm"
+          {project ? (
+            <ul className="signature-rows">
+              {filtered.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    aria-pressed={item.id === project.id}
                     onClick={() => {
-                      setSearch('')
-                      setUpdatedWithin(0)
+                      setSelected(item.id)
+                      if (matchMedia('(max-width: 720px)').matches) {
+                        detail.current?.focus({ preventScroll: true })
+                        detail.current?.scrollIntoView({ block: 'nearest' })
+                      }
                     }}
                   >
-                    Clear filters
-                  </Button>
-                </div>
-              )}
-            </div>
-            <div ref={detail} tabIndex={-1} className="signature-detail" aria-live="polite">
-              {project ? (
-                <motion.article
-                  key={project.id}
-                  initial={reduced ? false : { y: 4 }}
-                  animate={{ y: 0 }}
-                  transition={{ duration: 0.18 }}
-                >
-                  <span className="demo-detail-icon">
-                    <FolderOpen size={23} aria-hidden="true" />
-                  </span>
-                  <h3>{project.name}</h3>
-                  <dl>
-                    <div>
-                      <dt>Project description</dt>
-                      <dd>{project.description}</dd>
-                    </div>
-                  </dl>
-                  <p className="demo-updated">
-                    <CalendarDays size={16} aria-hidden="true" /> Updated{' '}
-                    <time dateTime={project.updated_at}>{formatDate(project.updated_at)}</time>
-                  </p>
-                </motion.article>
-              ) : (
-                <p>Choose a project to see its details.</p>
-              )}
-            </div>
-          </Tabs.Panel>
-          <Tabs.Panel value="overview" className="demo-tab-panel signature-overview">
-            <div className="signature-summary">
-              <div className="signature-count">
-                <Folders size={20} aria-hidden="true" />
-                <p>Total sample projects</p>
-                <strong>{overview.total}</strong>
-              </div>
-              <ProjectChart days={overview.days} />
-            </div>
-            <div className="signature-recents">
-              <div className="demo-library-heading">
-                <h3>Recent projects</h3>
-                <button type="button" onClick={showProjects}>
-                  Browse projects
-                </button>
-              </div>
-              <ul>
-                {overview.recent.map((item) => (
-                  <li key={item.id}>
-                    <button type="button" onClick={() => open(item.id)}>
+                    <span className="project-symbol">
                       <Folder size={17} aria-hidden="true" />
-                      <span>{item.name}</span>
-                      <time dateTime={item.updated_at}>{formatDate(item.updated_at)}</time>
-                      <ArrowUpRight size={15} aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+                    </span>
+                    <span className="row-label">
+                      <strong>{item.name}</strong>
+                    </span>
+                    <time dateTime={item.updated_at}>{formatDate(item.updated_at)}</time>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="demo-empty signature-empty">
+              <FolderOpen size={22} aria-hidden="true" />
+              <p>No matching projects</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearch('')
+                  setUpdatedWithin(0)
+                }}
+              >
+                Clear filters
+              </Button>
             </div>
-          </Tabs.Panel>
-        </Tabs.Root>
-        <div className="demo-caption field-theme">
-          <Link to={signedIn ? '/dashboard' : '/register'}>
-            {signedIn ? 'Open your workspace' : 'Create your own workspace'}{' '}
-            <ArrowUpRight size={15} aria-hidden="true" />
-          </Link>
+          )}
         </div>
-      </div>
-    </section>
+        <div ref={detail} tabIndex={-1} className="signature-detail" aria-live="polite">
+          {project ? (
+            <motion.article
+              key={project.id}
+              initial={reduced ? false : { y: 4 }}
+              animate={{ y: 0 }}
+              transition={{ duration: 0.18 }}
+            >
+              <span className="demo-detail-icon">
+                <FolderOpen size={23} aria-hidden="true" />
+              </span>
+              <h3>{project.name}</h3>
+              <dl>
+                <div>
+                  <dt>Project description</dt>
+                  <dd>{project.description}</dd>
+                </div>
+              </dl>
+              <p className="demo-updated">
+                <CalendarDays size={16} aria-hidden="true" /> Updated{' '}
+                <time dateTime={project.updated_at}>{formatDate(project.updated_at)}</time>
+              </p>
+            </motion.article>
+          ) : (
+            <p>Choose a project to see its details.</p>
+          )}
+        </div>
+      </Tabs.Panel>
+      <Tabs.Panel value="overview" className="demo-tab-panel signature-overview">
+        <div className="signature-summary">
+          <div className="signature-count">
+            <Folders size={20} aria-hidden="true" />
+            <p>Total sample projects</p>
+            <strong>{overview.total}</strong>
+          </div>
+          <ProjectChart days={overview.days} />
+        </div>
+        <div className="signature-recents">
+          <div className="demo-library-heading">
+            <h3>Recent projects</h3>
+            <button type="button" onClick={showProjects}>
+              Browse projects
+            </button>
+          </div>
+          <ul>
+            {overview.recent.map((item) => (
+              <li key={item.id}>
+                <button type="button" onClick={() => open(item.id)}>
+                  <Folder size={17} aria-hidden="true" />
+                  <span>{item.name}</span>
+                  <time dateTime={item.updated_at}>{formatDate(item.updated_at)}</time>
+                  <ArrowUpRight size={15} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Tabs.Panel>
+    </Tabs.Root>
   )
 }
