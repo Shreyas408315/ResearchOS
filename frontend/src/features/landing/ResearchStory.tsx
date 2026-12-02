@@ -56,11 +56,6 @@ export function ResearchStory({ onInspect }: { onInspect: (pose: number) => void
         </fieldset>
         <div className="map-plot" role="group" aria-label="Research relationships" data-view={view}>
           <svg className="map-edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <g className="map-orbits">
-              <ellipse cx="50" cy="53" rx="46" ry="38" />
-              <ellipse cx="50" cy="53" rx="39" ry="30" />
-              <path d="M5 53H95M50 10V91" />
-            </g>
             {edges.map(([a, b]) => (
               <line key={a + '-' + b} className={a === active || b === active ? 'map-edge-active' : 'map-edge-base'}
                 x1={nodes[a].x} y1={nodes[a].y} x2={nodes[b].x} y2={nodes[b].y} />

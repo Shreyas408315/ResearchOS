@@ -68,7 +68,7 @@ html:has(.signature-landing) .skip {
   position: relative;
   isolation: isolate;
   min-width: 0;
-  background: radial-gradient(ellipse 66% 53% at 52% 51%, var(--field-volume-glow), transparent 86%);
+  background: radial-gradient(ellipse 60% 53% at 52% 51%, var(--field-volume-glow), transparent 82%);
 }
 
 .specimen-field::before {
@@ -468,6 +468,17 @@ a.constellation-evidence {
   font-size: clamp(1rem, 1.7vw, 1.3rem);
 }
 
+.featured-picker button span {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.featured-picker button small {
+  color: var(--muted);
+  font-size: var(--type-meta);
+  font-weight: 480;
+}
+
 .featured-picker button[aria-pressed='true'] {
   background-color: var(--field-panel);
   color: var(--accent);
@@ -556,6 +567,16 @@ a.constellation-evidence {
 
 .signature-product {
   padding-block: clamp(3rem, 8vw, 8rem) var(--space-6);
+}
+
+.sample-workspace-placeholder {
+  min-height: 31.25rem;
+}
+
+@media (max-width: 720px) {
+  .sample-workspace-placeholder {
+    min-height: 45rem;
+  }
 }
 
 .research-closing.field-theme {
@@ -681,7 +702,7 @@ a.constellation-evidence {
   }
 
   .signature-editorial h1 {
-    font-size: clamp(2.9rem, 5.0vw, 4.75rem);
+    font-size: clamp(3.1rem, 5.55vw, 5.25rem);
   }
 
   .hero-poster,
@@ -692,7 +713,13 @@ a.constellation-evidence {
   }
 
   .featured-desktop {
-    display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: clamp(2rem, 10vw, 10rem);
+    width: min(100%, 70rem);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--field-divider);
   }
 
   .signature-map {
@@ -704,8 +731,30 @@ a.constellation-evidence {
   }
 
   .featured-projects {
+    display: grid;
+    align-content: space-between;
+    gap: var(--space-6);
     min-height: calc(100svh - var(--story-top));
-    padding-block: clamp(3.5rem, 8vh, 7rem);
+    padding-block: clamp(3.25rem, 8vh, 7rem) clamp(3rem, 7vh, 6rem);
+  }
+
+  .featured-projects .featured-heading {
+    max-width: 28rem;
+    margin-bottom: 0;
+  }
+
+  .featured-desktop .featured-preview {
+    margin-top: 0;
+    padding-inline-start: var(--space-5);
+    border-inline-start: 1px solid var(--field-divider);
+  }
+
+  .featured-desktop .featured-picker {
+    border-top: 0;
+  }
+
+  .featured-picker button {
+    min-height: 3.65rem;
   }
 
   .landing-menu.field-theme {
@@ -737,6 +786,11 @@ a.constellation-evidence {
   }
 }
 
+@media (min-width: 1280px) {
+  .signature-editorial h1 { max-width: none; }
+  .signature-editorial h1 em { white-space: nowrap; }
+}
+
 @media (min-width: 900px) and (min-height: 690px) and (prefers-reduced-motion: no-preference) {
   .constellation-viewport {
     transition: translate 420ms var(--motion-ease), scale 420ms var(--motion-ease), opacity var(--motion-enter) var(--motion-ease);
@@ -745,6 +799,16 @@ a.constellation-evidence {
   .constellation-viewport[data-scene='instrument'] {
     translate: calc((max(1.5rem, (100vw - 1376px) / 2) - 46.5vw) / 2) -13svh;
     scale: 1.16;
+  }
+
+  .constellation-viewport[data-scene='examples'] {
+    translate: -2vw -13svh;
+    scale: 1.06;
+  }
+
+  .constellation-viewport[data-scene='menu'] {
+    translate: 0 -4svh;
+    scale: 1.08;
   }
 
   .constellation-chapter[data-pinned='true'] > .constellation-sticky {

@@ -1,13 +1,13 @@
-name: researchos
+name: researchos-pgvector
 services:
   db:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:0.8.7-pg16-bookworm
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-researchos}
       POSTGRES_USER: ${POSTGRES_USER:-researchos}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate POSTGRES_PASSWORD in .env}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - pgvector_data:/var/lib/postgresql/data
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     healthcheck:
@@ -29,6 +29,37 @@ services:
       ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
       REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL_FAST: ${GEMINI_MODEL_FAST:-}
+      GEMINI_MODEL_REASONING: ${GEMINI_MODEL_REASONING:-}
+      GEMINI_MODEL_FAST_FALLBACK: ${GEMINI_MODEL_FAST_FALLBACK:-}
+      GEMINI_MODEL_REASONING_FALLBACK: ${GEMINI_MODEL_REASONING_FALLBACK:-}
+      GEMINI_MODEL_OPTIONS: ${GEMINI_MODEL_OPTIONS:-}
+      AI_GATEWAY_ENABLED: ${AI_GATEWAY_ENABLED:-true}
+      AI_TASK_GENERAL_MODEL: ${AI_TASK_GENERAL_MODEL:-fast}
+      AI_TASK_SUMMARIZE_MODEL: ${AI_TASK_SUMMARIZE_MODEL:-fast}
+      AI_TASK_ANALYZE_MODEL: ${AI_TASK_ANALYZE_MODEL:-reasoning}
+      AI_TOTAL_TIMEOUT_SECONDS: ${AI_TOTAL_TIMEOUT_SECONDS:-45}
+      AI_PROVIDER_TIMEOUT_SECONDS: ${AI_PROVIDER_TIMEOUT_SECONDS:-30}
+      AI_MAX_RETRIES: ${AI_MAX_RETRIES:-1}
+      AI_MAX_FALLBACKS: ${AI_MAX_FALLBACKS:-1}
+      AI_RETRY_BASE_DELAY_MS: ${AI_RETRY_BASE_DELAY_MS:-500}
+      AI_MAX_INPUT_CHARS: ${AI_MAX_INPUT_CHARS:-12000}
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-1024}
+      AI_MAX_BODY_BYTES: ${AI_MAX_BODY_BYTES:-163840}
+      AI_MAX_CONCURRENT_REQUESTS: ${AI_MAX_CONCURRENT_REQUESTS:-4}
+      AI_DAILY_REQUEST_LIMIT_PER_USER: ${AI_DAILY_REQUEST_LIMIT_PER_USER:-0}
+      AI_PRICING_REVISION: ${AI_PRICING_REVISION:-}
+      RESEARCH_STORAGE_DIR: /var/lib/researchos/documents
+      RESEARCH_EMBEDDING_MODEL: ${RESEARCH_EMBEDDING_MODEL:-gemini-embedding-2}
+      RESEARCH_EMBEDDING_DIMENSIONS: ${RESEARCH_EMBEDDING_DIMENSIONS:-768}
+      RESEARCH_MAX_UPLOAD_BYTES: ${RESEARCH_MAX_UPLOAD_BYTES:-10485760}
+      RESEARCH_CHUNK_CHARS: ${RESEARCH_CHUNK_CHARS:-1000}
+      RESEARCH_CHUNK_OVERLAP: ${RESEARCH_CHUNK_OVERLAP:-120}
+      RESEARCH_TOP_K: ${RESEARCH_TOP_K:-5}
+      RESEARCH_MAX_COSINE_DISTANCE: ${RESEARCH_MAX_COSINE_DISTANCE:-0.65}
+    volumes:
+      - research_documents:/var/lib/researchos/documents
     depends_on:
       db:
         condition: service_healthy
@@ -56,4 +87,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  postgres_data:
+  pgvector_data:
+  research_documents:

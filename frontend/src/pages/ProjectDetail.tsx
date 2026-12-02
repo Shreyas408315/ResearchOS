@@ -4,6 +4,7 @@ import { ArrowLeft, Folder, Pencil } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { useProjectActions } from '../components/ProjectActions'
 import { ProjectMenu } from '../components/ProjectRows'
+import { ResearchWorkspace } from '../components/ResearchWorkspace'
 import { RetryButton, WorkspaceSkeleton, WorkspaceState } from '../components/WorkspaceUI'
 import { formatDate } from '../components/UI'
 import { ApiError } from '../lib/api'
@@ -57,13 +58,13 @@ export default function ProjectDetail() {
   }
   const edit = () => open({ kind: 'edit', project })
   return (
-    <article className="project-document">
+    <article className="project-document" aria-labelledby="project-name">
       <header className="project-masthead">
         <div>
           <p className="project-kind">
-            <Folder size={17} aria-hidden="true" /> Investigation
+            <Folder size={17} aria-hidden="true" /> Project brief
           </p>
-          <h1>{project.name}</h1>
+          <h1 id="project-name">{project.name}</h1>
         </div>
         <div className="actions">
           <Button variant="outline" className="project-edit" onClick={edit}>
@@ -89,7 +90,7 @@ export default function ProjectDetail() {
           )}
         </section>
         <aside className="detail-meta" aria-labelledby="project-metadata">
-          <h2 id="project-metadata">Project details</h2>
+          <h2 id="project-metadata">Project history</h2>
           <dl>
             <div>
               <dt>Created</dt>
@@ -98,7 +99,7 @@ export default function ProjectDetail() {
               </dd>
             </div>
             <div>
-              <dt>Last updated</dt>
+              <dt>Last saved</dt>
               <dd>
                 <time dateTime={project.updated_at}>{formatDate(project.updated_at)}</time>
               </dd>
@@ -106,6 +107,7 @@ export default function ProjectDetail() {
           </dl>
         </aside>
       </div>
+      <ResearchWorkspace key={project.id} projectId={project.id} owner={owner} />
       <Link className="arrow-link project-return" to="/projects" state={state}>
         <ArrowLeft size={16} aria-hidden="true" /> Back to project library
       </Link>

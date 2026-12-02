@@ -211,6 +211,8 @@ test('the map reveals the fields saved on the sample project', async ({ page }) 
 test('the sample workspace works through the menu, search, filters, tabs, and return link', async ({ page }) => {
   await page.goto('/')
   await waitForHomepage(page)
+  await expect(page.locator('#product')).toBeAttached()
+  await expect(page.locator('#product').getByRole('tablist')).toHaveCount(0)
   await page.keyboard.press('Tab')
   const skip = page.getByRole('link', { name: 'Skip to content' })
   await expect(skip).toBeFocused()
@@ -254,6 +256,8 @@ test('the sample workspace works through the menu, search, filters, tabs, and re
   await expect(demo.getByRole('heading', { name: 'Coastal sediment atlas' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Footer navigation' }).getByRole('link', { name: 'GitHub' }))
     .toHaveAttribute('href', 'https://github.com/Shreyas408315/ResearchOS')
+  await page.reload()
+  await expect(demo.getByRole('tab', { name: 'Projects' })).toBeInViewport()
 })
 
 test('reduced motion and unavailable WebGL preserve fully operable stages', async ({ page }) => {
@@ -352,7 +356,7 @@ test('capture the public story and product at the six release viewports', async 
         await expect(capture.locator('.signature-editorial').getByRole('link', { name: 'Create workspace' })).toBeInViewport()
       }
       await capture.screenshot({ path: path.join(dir, size + '.png') })
-      for (const index of viewport.width === 1440 || phone ? [0, 1, 2, 3, 4] : [2]) {
+      for (const index of stages.keys()) {
         await goToStage(capture, index)
         await capture.waitForTimeout(420)
         const file = path.join(dir, size + '-' + stages[index].toLowerCase() + '.png')
@@ -383,10 +387,15 @@ test('capture the public story and product at the six release viewports', async 
       await capture.waitForTimeout(420)
       await capture.screenshot({ path: path.join(dir, size + '-navigation.png') })
       await capture.keyboard.press('Escape')
-      await capture.locator('#product').screenshot({ path: path.join(dir, size + '-workspace.png'), style: captureSectionStyle })
+      await expect(capture.getByRole('dialog', { name: 'Explore ResearchOS' })).toBeHidden()
+      const product = capture.locator('#product')
+      await product.evaluate((element) => element.scrollIntoView({ behavior: 'instant' }))
+      await expect(capture.locator('.constellation-viewport')).toHaveAttribute('data-visible', 'false')
+      await expect(product.getByRole('tab', { name: 'Projects' })).toBeVisible()
+      await product.screenshot({ path: path.join(dir, size + '-workspace.png'), style: captureSectionStyle })
       if (viewport.width === 1440) {
         await capture.getByRole('tab', { name: 'Overview' }).click()
-        await capture.locator('#product').screenshot({ path: path.join(dir, size + '-dashboard.png'), style: captureSectionStyle })
+        await product.screenshot({ path: path.join(dir, size + '-dashboard.png'), style: captureSectionStyle })
       }
     } finally {
       await context.close()

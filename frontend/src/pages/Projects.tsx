@@ -135,7 +135,7 @@ export default function Projects() {
                 <>
                   <div className="library-columns" aria-hidden="true">
                     <span>Project</span>
-                    <span>Last updated</span>
+                    <span>Last saved</span>
                   </div>
                   <ProjectRows projects={visible} label="Projects" open={open} libraryView={view} />
                 </>

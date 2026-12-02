@@ -17,22 +17,23 @@ export function FeaturedProjects({
 
   return (
     <section id="examples" className="featured-projects research-bound" aria-labelledby="featured-title" tabIndex={-1}>
-      <div className="chapter-heading signature-reading">
+      <div className="chapter-heading featured-heading">
         <p className="research-kicker">Featured projects · Sample data</p>
         <h2 id="featured-title">Follow three different questions.</h2>
         <p>Explore three investigations, then open one in the sample workspace.</p>
       </div>
 
-      <div className="featured-desktop signature-reading">
+      <div className="featured-desktop">
         <ul className="featured-picker" aria-label="Sample investigations">
-          {featuredSamples.map(({ id, name }) => (
+          {featuredSamples.map(({ id, name, category }) => (
             <li key={id}>
               <button type="button" aria-pressed={id === active.id} aria-controls="featured-preview"
                 onPointerMove={(event) => {
                   if (id !== activeId && event.pointerType !== 'touch') setActive(id)
                 }}
                 onFocus={() => setActive(id)} onClick={() => setActive(id)}>
-                {name} <ChevronRight size={18} aria-hidden="true" />
+                <span><strong>{name}</strong><small>{category}</small></span>
+                <ChevronRight size={18} aria-hidden="true" />
               </button>
             </li>
           ))}
