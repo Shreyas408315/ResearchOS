@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -32,6 +33,8 @@ async def lifespan(app: FastAPI):
         except Exception:
             logger.error("ai_provider_init_failed code=provider_unavailable")
     app.state.ai_gateway = Gateway(config, provider)
+    app.state.research_slots = asyncio.Semaphore(2)
+    app.state.research_query_slots = asyncio.Semaphore(4)
     access = logging.getLogger("uvicorn.access")
     scrub_gateway_query = GatewayAccessFilter()
     access.addFilter(scrub_gateway_query)

@@ -54,7 +54,7 @@ export async function request<T>(
     throw new ApiError(0, 'Connection lost. Check your connection and try again.')
   }
   if (!response.ok) {
-    if (path === '/ai/generate') {
+    if (path === '/ai/generate' || /^\/projects\/[^/]+\/research\/ask$/.test(path)) {
       const body = await response.clone().json().catch(() => null)
       if (typeof body?.request_id === 'string' && typeof body.error?.code === 'string' &&
           typeof body.error?.message === 'string') {

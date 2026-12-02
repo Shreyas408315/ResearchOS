@@ -75,15 +75,19 @@ export async function signOut() {
   })
 }
 
-export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+export async function withAccess<T>(send: (accessToken?: string) => Promise<T>): Promise<T> {
   const previous = token
   const userId = state.user?.id
   try {
-    return await request<T>(path, method, data, previous)
+    return await send(previous)
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error
     if (token === previous) await restore()
     if (!token || state.user?.id !== userId) throw error
-    return request<T>(path, method, data, token)
+    return send(token)
   }
+}
+
+export function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+  return withAccess((accessToken) => request<T>(path, method, data, accessToken))
 }

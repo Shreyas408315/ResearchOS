@@ -7,17 +7,22 @@ from decimal import Decimal
 from email.utils import format_datetime
 from threading import Event
 from time import monotonic
+from types import SimpleNamespace
 from uuid import UUID, uuid4
 
+import httpx
 import httpx2
 import pytest
+from app.api.v1.endpoints import ai
 from app.api.v1.endpoints.ai import get_gateway
 from app.core.access_logging import GatewayAccessFilter
 from app.core.config import Settings
+from app.core.dependencies import current_user, get_db
 from app.main import app
 from app.models import AIDailyQuota, AIUsage, User
 from app.repositories import ai_usage
 from app.schemas.ai import TokenUsage
+from app.services.ai import gateway as gateway_module
 from app.services.ai.catalog import Task, Tier
 from app.services.ai.errors import AIError, Fault
 from app.services.ai.gateway import Gateway
@@ -29,6 +34,7 @@ from app.services.ai.providers.gemini import (
     retry_after,
 )
 from app.services.ai.usage import RequestUsage, estimate_cost
+from fastapi import FastAPI
 from google import genai
 from google.genai import errors, types
 from pydantic import ValidationError
@@ -285,6 +291,42 @@ def test_retry_after_and_sanitized_sdk_errors():
     assert not classify_api_error(errors.APIError(403, {})).transient
 
 
+@pytest.mark.parametrize(
+    ("header", "duration", "expected"),
+    [(None, "2.125s", 2.125), ("4", "2.125s", 4), ("1", "2.125s", 2.125), ("4", "-2s", 4)],
+)
+def test_gemini_rate_limit_combines_retry_hints(header, duration, expected):
+    response = httpx2.Response(429, headers={"Retry-After": header} if header else {})
+    provider_error = errors.APIError(429, {"error": {"details": [{
+        "@type": "type.googleapis.com/google.rpc.RetryInfo",
+        "retryDelay": duration,
+    }]}}, response)
+    assert classify_api_error(provider_error).retry_after == expected
+
+
+def test_gemini_retry_info_outside_deadline_does_not_retry(client, account, engine, gateway):
+    provider_error = errors.APIError(429, {"error": {
+        "message": PROVIDER_MARKER,
+        "details": [{
+            "@type": "type.googleapis.com/google.rpc.RetryInfo",
+            "retryDelay": "37930s",
+        }],
+    }})
+    provider = FakeGemini(classify_api_error(provider_error))
+    gateway(provider)
+    _, headers = authenticate(client, account)
+    response = client.post(URL, headers=headers, json={"task": "general", "input": PROMPT})
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == "37930"
+    assert response.json()["error"]["code"] == "provider_rate_limited"
+    assert PROVIDER_MARKER not in response.text
+    assert [call["model_id"] for call in provider.calls] == [PRIMARY]
+    with Session(engine) as db:
+        event = db.get(AIUsage, UUID(response.json()["request_id"]))
+        assert event.attempt_count == 1 and event.retry_count == 0
+        assert event.fallback_model is None and event.outcome == "failed"
+
+
 def test_sdk_transport_without_network(monkeypatch):
     real_client = genai.Client
     requests = []
@@ -323,6 +365,113 @@ def test_sdk_transport_without_network(monkeypatch):
 
     asyncio.run(run())
     assert len(requests) == 1
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "gateway_deadline",
+        "sdk_read_timeout",
+        pytest.param(408, id="upstream_408"),
+        pytest.param(504, id="upstream_504"),
+    ],
+)
+def test_endpoint_sdk_ambiguous_timeout_is_terminal(monkeypatch, caplog, source):
+    settings = config(ai_total_timeout_seconds=1, ai_provider_timeout_seconds=0.75)
+    request_started = monotonic()
+    elapsed_before_provider = 0.5
+    remaining = settings.ai_total_timeout_seconds - elapsed_before_provider
+    # Fix the time spent before the attempt while leaving asyncio's real timer active.
+    monkeypatch.setattr(ai, "monotonic", lambda: request_started)
+    monkeypatch.setattr(ai, "settings", lambda: settings)
+    monkeypatch.setattr(
+        gateway_module, "monotonic", lambda: request_started + elapsed_before_provider
+    )
+
+    gateway_timeouts = []
+    requests = []
+    completed = []
+    cancelled = False
+    real_client = genai.Client
+
+    def track_timeout(seconds):
+        gateway_timeouts.append(seconds)
+        return asyncio.timeout(seconds)
+
+    monkeypatch.setattr(
+        gateway_module,
+        "asyncio",
+        SimpleNamespace(timeout=track_timeout, sleep=asyncio.sleep),
+    )
+
+    async def mock_transport(request):
+        nonlocal cancelled
+        requests.append((request.url.path, request.extensions["timeout"]))
+        if source == "gateway_deadline":
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                cancelled = True
+                raise
+        if source == "sdk_read_timeout":
+            raise httpx2.ReadTimeout(PROVIDER_MARKER)
+        return httpx2.Response(
+            source, json={"error": {"code": source, "message": PROVIDER_MARKER}}
+        )
+
+    async def run():
+        async with httpx2.AsyncClient(
+            transport=httpx2.MockTransport(mock_transport)
+        ) as transport:
+
+            def create(**kwargs):
+                kwargs["http_options"].httpx_async_client = transport
+                return real_client(**kwargs)
+
+            monkeypatch.setattr(genai, "Client", create)
+            provider = GeminiProvider(KEY_MARKER)
+            gateway = Gateway(settings, provider)
+            api = FastAPI()
+            api.include_router(ai.router, prefix="/api/v1")
+            api.dependency_overrides[get_gateway] = lambda: gateway
+            api.dependency_overrides[get_db] = object
+            user = SimpleNamespace(id=uuid4())
+            api.dependency_overrides[current_user] = lambda: user
+            monkeypatch.setattr(ai_usage, "reserve", lambda *_: True)
+            monkeypatch.setattr(
+                ai_usage, "finish", lambda db, audit, latency: completed.append(audit)
+            )
+
+            try:
+                async with httpx.AsyncClient(
+                    transport=httpx.ASGITransport(app=api), base_url="https://testserver"
+                ) as client:
+                    return await client.post(
+                        URL, json={"task": "general", "input": PROMPT}
+                    )
+            finally:
+                await provider.aclose()
+
+    caplog.set_level(logging.INFO, logger="uvicorn.error.researchos.ai")
+    response = asyncio.run(asyncio.wait_for(run(), timeout=5))
+
+    assert cancelled is (source == "gateway_deadline")
+    assert gateway_timeouts == [remaining]
+    assert len(requests) == 1
+    path, timeouts = requests[0]
+    assert path == f"/v1/models/{PRIMARY}:generateContent"
+    assert timeouts == dict.fromkeys(("connect", "read", "write", "pool"), remaining)
+    (audit,) = completed
+    assert audit.outcome == "ambiguous" and audit.fault is Fault.AMBIGUOUS
+    assert audit.attempts == 1 and audit.retries == 0 and audit.fallback_model is None
+    assert response.status_code == 504
+    assert response.json() == {
+        "request_id": str(audit.request_id),
+        "error": {"code": "ambiguous_timeout", "message": Fault.AMBIGUOUS.message},
+    }
+    assert "ai_request" in caplog.text
+    for marker in (PROMPT, KEY_MARKER, PROVIDER_MARKER):
+        assert marker not in response.text and marker not in caplog.text
 
 
 def test_generation_and_project_context(client, account, engine, gateway, caplog):

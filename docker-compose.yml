@@ -1,13 +1,13 @@
-name: researchos
+name: researchos-pgvector
 services:
   db:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:0.8.7-pg16-bookworm
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-researchos}
       POSTGRES_USER: ${POSTGRES_USER:-researchos}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate POSTGRES_PASSWORD in .env}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - pgvector_data:/var/lib/postgresql/data
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     healthcheck:
@@ -50,6 +50,16 @@ services:
       AI_MAX_CONCURRENT_REQUESTS: ${AI_MAX_CONCURRENT_REQUESTS:-4}
       AI_DAILY_REQUEST_LIMIT_PER_USER: ${AI_DAILY_REQUEST_LIMIT_PER_USER:-0}
       AI_PRICING_REVISION: ${AI_PRICING_REVISION:-}
+      RESEARCH_STORAGE_DIR: /var/lib/researchos/documents
+      RESEARCH_EMBEDDING_MODEL: ${RESEARCH_EMBEDDING_MODEL:-gemini-embedding-2}
+      RESEARCH_EMBEDDING_DIMENSIONS: ${RESEARCH_EMBEDDING_DIMENSIONS:-768}
+      RESEARCH_MAX_UPLOAD_BYTES: ${RESEARCH_MAX_UPLOAD_BYTES:-10485760}
+      RESEARCH_CHUNK_CHARS: ${RESEARCH_CHUNK_CHARS:-1000}
+      RESEARCH_CHUNK_OVERLAP: ${RESEARCH_CHUNK_OVERLAP:-120}
+      RESEARCH_TOP_K: ${RESEARCH_TOP_K:-5}
+      RESEARCH_MAX_COSINE_DISTANCE: ${RESEARCH_MAX_COSINE_DISTANCE:-0.65}
+    volumes:
+      - research_documents:/var/lib/researchos/documents
     depends_on:
       db:
         condition: service_healthy
@@ -77,4 +87,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  postgres_data:
+  pgvector_data:
+  research_documents:

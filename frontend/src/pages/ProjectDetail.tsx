@@ -4,6 +4,7 @@ import { ArrowLeft, Folder, Pencil } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { useProjectActions } from '../components/ProjectActions'
 import { ProjectMenu } from '../components/ProjectRows'
+import { ResearchWorkspace } from '../components/ResearchWorkspace'
 import { RetryButton, WorkspaceSkeleton, WorkspaceState } from '../components/WorkspaceUI'
 import { formatDate } from '../components/UI'
 import { ApiError } from '../lib/api'
@@ -106,6 +107,7 @@ export default function ProjectDetail() {
           </dl>
         </aside>
       </div>
+      <ResearchWorkspace key={project.id} projectId={project.id} owner={owner} />
       <Link className="arrow-link project-return" to="/projects" state={state}>
         <ArrowLeft size={16} aria-hidden="true" /> Back to project library
       </Link>

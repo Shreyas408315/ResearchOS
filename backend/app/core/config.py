@@ -57,6 +57,14 @@ class Settings(BaseSettings):
     ai_max_concurrent_requests: int = Field(default=4, ge=1, le=64)
     ai_daily_request_limit_per_user: int = Field(default=0, ge=0, le=100_000)
     ai_pricing_revision: Revision | None = None
+    research_storage_dir: Path = Path(__file__).resolve().parents[3] / ".local" / "research-documents"
+    research_embedding_model: str = Field(default="gemini-embedding-2", pattern=r"^gemini-[a-z0-9][a-z0-9._-]{0,99}$")
+    research_embedding_dimensions: int = Field(default=768, ge=128, le=3072)
+    research_max_upload_bytes: int = Field(default=10 * 1024 * 1024, ge=1024, le=12 * 1024 * 1024)
+    research_chunk_chars: int = Field(default=1000, ge=400, le=2400)
+    research_chunk_overlap: int = Field(default=120, ge=0, le=200)
+    research_top_k: int = Field(default=5, ge=1, le=10)
+    research_max_cosine_distance: float = Field(default=0.65, gt=0, lt=1)
 
     @field_validator("gemini_api_key", "ai_pricing_revision", mode="before")
     @classmethod

@@ -3,6 +3,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /srv
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd --system --uid 10001 app
+RUN install -d -m 0700 -o app /var/lib/researchos/documents
 COPY app app
 COPY alembic alembic
 COPY alembic.ini .

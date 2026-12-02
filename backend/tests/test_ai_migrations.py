@@ -69,7 +69,7 @@ def test_phase1_upgrade_preserves_projects_and_existing_ai_metadata(engine, migr
     with engine.connect() as connection:
         assert (
             MigrationContext.configure(connection).get_current_revision()
-            == "0003_ai_primary_model"
+            == "0004_research_library"
         )
     with Session(engine) as db:
         assert db.get(Project, project_id).owner_id == user_id

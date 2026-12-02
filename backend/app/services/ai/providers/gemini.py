@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from time import monotonic
@@ -25,10 +26,31 @@ def retry_after(value: str | None) -> float | None:
         return None
 
 
+def retry_info(payload: object) -> float | None:
+    if not isinstance(payload, dict):
+        return None
+    error = payload.get("error", payload)
+    if not isinstance(error, dict) or not isinstance(error.get("details"), list):
+        return None
+    delays = []
+    for detail in error["details"]:
+        if (
+            not isinstance(detail, dict)
+            or detail.get("@type") != "type.googleapis.com/google.rpc.RetryInfo"
+        ):
+            continue
+        duration = detail.get("retryDelay")
+        if isinstance(duration, str) and re.fullmatch(r"[0-9]{1,12}(?:\.[0-9]{1,9})?s", duration):
+            delays.append(float(duration[:-1]))
+    return max(delays, default=None)
+
+
 def classify_api_error(error: errors.APIError) -> AIError:
     headers = getattr(error.response, "headers", {})
     pause = retry_after(headers.get("retry-after"))
     if error.code == 429:
+        hints = (pause, retry_info(error.details))
+        pause = max((hint for hint in hints if hint is not None), default=None)
         return AIError(Fault.RATE_LIMIT, transient=True, retry_after=pause)
     if error.code in (408, 504):
         return AIError(Fault.AMBIGUOUS)
