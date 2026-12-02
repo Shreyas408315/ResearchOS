@@ -5,16 +5,22 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from app.core.config import settings
+from app.db.session import get_db
+from app.main import app
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateSchema, DropSchema
 
-from app.core.config import settings
-from app.db.session import get_db
-from app.main import app
-
 BACKEND = Path(__file__).resolve().parents[1]
+
+
+def upgrade_schema(engine, revision):
+    config = Config(str(BACKEND / "alembic.ini"))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, revision)
 
 
 def pytest_addoption(parser):
@@ -47,10 +53,7 @@ def engine(tmp_path, request):
             conn.execute("PRAGMA foreign_keys=ON")
 
     try:
-        config = Config(str(BACKEND / "alembic.ini"))
-        with test_engine.begin() as connection:
-            config.attributes["connection"] = connection
-            command.upgrade(config, "head")
+        upgrade_schema(test_engine, getattr(request, "param", "head"))
         yield test_engine
     finally:
         test_engine.dispose()
@@ -58,6 +61,14 @@ def engine(tmp_path, request):
             with admin.begin() as conn:
                 conn.execute(DropSchema(schema, cascade=True))
             admin.dispose()
+
+
+@pytest.fixture
+def migrate(engine):
+    def upgrade(revision):
+        upgrade_schema(engine, revision)
+
+    return upgrade
 
 
 @pytest.fixture

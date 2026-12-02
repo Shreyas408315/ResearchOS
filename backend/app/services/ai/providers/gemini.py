@@ -15,8 +15,9 @@ def retry_after(value: str | None) -> float | None:
     if not value:
         return None
     value = value.strip()
-    if value.isascii() and value.isdecimal() and len(value) <= 10:
-        return float(value)
+    if value.isascii() and value.isdecimal():
+        digits = value.lstrip("0")
+        return float(digits or "0") if len(digits) <= 10 else 10_000_000_000.0
     try:
         when = parsedate_to_datetime(value)
         return max(0.0, (when - datetime.now(UTC)).total_seconds())

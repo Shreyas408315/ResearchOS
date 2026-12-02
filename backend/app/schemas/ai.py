@@ -1,5 +1,5 @@
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from app.services.ai.catalog import MAX_INPUT_CHARS, Task, Tier
@@ -39,10 +39,16 @@ class EstimatedCost(BaseModel):
     pricing_revision: str | None = None
 
 
+class ModelMetadata(BaseModel):
+    provider: Literal["gemini"] = "gemini"
+    fallback_used: bool
+
+
 class GenerateResponse(BaseModel):
     request_id: UUID
     output: str
     model: Tier
+    model_metadata: ModelMetadata
     latency_ms: int
     usage: TokenUsage
     estimated_cost: EstimatedCost

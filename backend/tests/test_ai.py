@@ -1,18 +1,21 @@
 import asyncio
 import json
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from email.utils import format_datetime
+from threading import Event
 from time import monotonic
 from uuid import UUID, uuid4
 
 import httpx2
 import pytest
 from app.api.v1.endpoints.ai import get_gateway
+from app.core.access_logging import GatewayAccessFilter
 from app.core.config import Settings
 from app.main import app
-from app.models import AIDailyQuota, AIUsage
+from app.models import AIDailyQuota, AIUsage, User
 from app.repositories import ai_usage
 from app.schemas.ai import TokenUsage
 from app.services.ai.catalog import Task, Tier
@@ -29,8 +32,8 @@ from app.services.ai.usage import RequestUsage, estimate_cost
 from google import genai
 from google.genai import errors, types
 from pydantic import ValidationError
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 URL = "/api/v1/ai/generate"
@@ -38,6 +41,9 @@ PRIMARY = "gemini-fixture-fast"
 FALLBACK = "gemini-fixture-alternate"
 PROMPT = "PRIVATE_INPUT_FIXTURE"
 OUTPUT = "PRIVATE_OUTPUT_FIXTURE"
+KEY_MARKER = "PRIVATE_GEMINI_KEY_FIXTURE"
+PROVIDER_MARKER = "RAW_GEMINI_EXCEPTION_FIXTURE"
+REASONING = "gemini-fixture-analysis"
 
 
 def config(**overrides):
@@ -49,7 +55,7 @@ def config(**overrides):
             "gemini_api_key": None,
             "gemini_model_fast": PRIMARY,
             "gemini_model_fast_fallback": FALLBACK,
-            "gemini_model_reasoning": "gemini-fixture-analysis",
+            "gemini_model_reasoning": REASONING,
             "gemini_model_reasoning_fallback": None,
             "gemini_model_options": {},
             "ai_gateway_enabled": True,
@@ -129,12 +135,41 @@ def gateway(monkeypatch):
     "overrides",
     [
         {"gemini_model_fast": "other-provider-model"},
+        {"gemini_model_options": "{broken-json"},
         {"gemini_model_fast_fallback": "models/" + PRIMARY},
         {"gemini_model_fast": None},
         {"ai_task_general_model": "raw-provider-model"},
         {"ai_provider_timeout_seconds": 4},
+        {"ai_max_retries": -1},
+        {"ai_max_fallbacks": 2},
+        {"ai_max_concurrent_requests": 0},
+        {"ai_daily_request_limit_per_user": -1},
+        {"ai_max_body_bytes": 1},
+        {"ai_pricing_revision": "bad revision"},
         {"gemini_model_options": {"gemini-unused": {}}},
         {"gemini_model_options": {PRIMARY: {"tasks": ["summarize"]}}},
+        {
+            "gemini_model_options": {
+                PRIMARY: {
+                    "pricing": {
+                        "input_per_million": "-0.01",
+                        "output_per_million": "4",
+                    }
+                }
+            },
+            "ai_pricing_revision": "valid",
+        },
+        {
+            "gemini_model_options": {
+                PRIMARY: {
+                    "pricing": {
+                        "input_per_million": "NaN",
+                        "output_per_million": "4",
+                    }
+                }
+            },
+            "ai_pricing_revision": "valid",
+        },
         {
             "gemini_model_options": {
                 PRIMARY: {
@@ -514,6 +549,8 @@ def test_gateway_attempts_and_persistence(
         event = db.get(AIUsage, UUID(response.json()["request_id"]))
         assert event.attempt_count == len(model_ids) and event.outcome == outcome
         assert event.retry_count == int(len(model_ids) > 1)
+        assert event.primary_model == PRIMARY
+        assert event.provider_model == model_ids[-1]
         assert event.fallback_model == (FALLBACK if FALLBACK in model_ids else None)
 
 
@@ -545,12 +582,17 @@ def test_timeout_and_incompatible_fallback():
 
 def test_retry_policy_honors_backoff_and_deadline(monkeypatch):
     pauses = []
+    jitter_ranges = []
 
     async def pause(seconds):
         pauses.append(seconds)
 
+    def jitter(low, high):
+        jitter_ranges.append((low, high))
+        return high
+
     monkeypatch.setattr("app.services.ai.gateway.asyncio.sleep", pause)
-    monkeypatch.setattr("app.services.ai.gateway.uniform", lambda low, high: high)
+    monkeypatch.setattr("app.services.ai.gateway.uniform", jitter)
 
     async def run():
         audit = RequestUsage(uuid4(), uuid4(), Task.GENERAL, Tier.FAST, monotonic())
@@ -562,12 +604,34 @@ def test_retry_policy_honors_backoff_and_deadline(monkeypatch):
             config(ai_max_retries=2, ai_retry_base_delay_ms=50), provider
         ).generate(audit, "test")
         assert pauses == [0.2, 0.1]
+        assert jitter_ranges == [(0.025, 0.05), (0.05, 0.1)]
 
         audit = RequestUsage(uuid4(), uuid4(), Task.GENERAL, Tier.FAST, monotonic())
         provider = FakeGemini(AIError(Fault.UPSTREAM, transient=True, retry_after=10))
         with pytest.raises(AIError) as deadline:
             await Gateway(config(), provider).generate(audit, "test")
         assert deadline.value.fault is Fault.DEADLINE and len(provider.calls) == 1
+
+    asyncio.run(run())
+
+
+def test_deadline_rejects_a_late_provider_result(monkeypatch):
+    now = 0.0
+    monkeypatch.setattr("app.services.ai.gateway.monotonic", lambda: now)
+
+    async def late():
+        nonlocal now
+        now = 2.1
+        return success()
+
+    async def run():
+        audit = RequestUsage(uuid4(), uuid4(), Task.GENERAL, Tier.FAST, now)
+        fake = FakeGemini(late)
+        with pytest.raises(AIError) as timed_out:
+            await Gateway(config(), fake).generate(audit, "test")
+        assert timed_out.value.fault is Fault.DEADLINE
+        assert audit.tokens == success().usage
+        assert len(fake.calls) == 1
 
     asyncio.run(run())
 
@@ -605,19 +669,25 @@ def test_ledger_request_id_uniqueness(client, account, engine):
 
 
 def test_storage_failure_never_repeats_generation(
-    client, account, gateway, monkeypatch
+    client, account, engine, gateway, monkeypatch
 ):
     fake = FakeGemini()
     gateway(fake)
     _, headers = authenticate(client, account)
 
-    def fail(*args):
-        raise RuntimeError("private db exception " + PROMPT)
+    def fail(db, audit, latency_ms):
+        db.execute(
+            update(AIUsage)
+            .where(AIUsage.request_id == audit.request_id)
+            .values(outcome="succeeded")
+        )
+        raise OperationalError("interrupted", {}, RuntimeError(PROVIDER_MARKER))
 
-    monkeypatch.setattr(ai_usage, "finish", fail)
-    response = client.post(
-        URL, headers=headers, json={"task": "general", "input": PROMPT}
-    )
+    with monkeypatch.context() as patch:
+        patch.setattr(ai_usage, "finish", fail)
+        response = client.post(
+            URL, headers=headers, json={"task": "general", "input": PROMPT}
+        )
     assert (
         response.status_code == 503
         and response.json()["error"]["code"] == "usage_unavailable"
@@ -627,6 +697,16 @@ def test_storage_failure_never_repeats_generation(
         and PROMPT not in response.text
         and OUTPUT not in response.text
     )
+    recovered = client.post(
+        URL, headers=headers, json={"task": "general", "input": PROMPT}
+    )
+    assert recovered.status_code == 200 and len(fake.calls) == 2
+    with Session(engine) as db:
+        surviving = db.get(AIUsage, UUID(response.json()["request_id"]))
+        assert surviving.outcome == "running" and surviving.completed_at is None
+        assert (
+            db.get(AIUsage, UUID(recovered.json()["request_id"])).outcome == "succeeded"
+        )
 
 
 def test_concurrency_limit_does_not_queue_or_leak_capacity():
@@ -655,3 +735,621 @@ def test_concurrency_limit_does_not_queue_or_leak_capacity():
         assert len(provider.calls) == 2
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    ("task", "tier", "setting", "default"),
+    [
+        ("general", "fast", "gemini_model_fast", PRIMARY),
+        ("summarize", "fast", "gemini_model_fast", PRIMARY),
+        ("analyze", "reasoning", "gemini_model_reasoning", REASONING),
+    ],
+)
+def test_task_routing_uses_configured_provider_model(
+    client,
+    account,
+    engine,
+    gateway,
+    task,
+    tier,
+    setting,
+    default,
+):
+    owner, headers = authenticate(client, account)
+    known_ids = []
+    for model in (default, "gemini-fixture-reconfigured"):
+        provider = FakeGemini()
+        gateway(provider, **{setting: model})
+        response = client.post(
+            URL, headers=headers, json={"task": task, "input": PROMPT}
+        )
+        assert response.status_code == 200
+        body = response.json()
+        assert body["model"] == tier
+        assert body["model_metadata"] == {"provider": "gemini", "fallback_used": False}
+        assert provider.calls[0]["model_id"] == model
+        known_ids.append(UUID(body["request_id"]))
+        with Session(engine) as db:
+            row = db.get(AIUsage, known_ids[-1])
+            assert (row.user_id, row.task, row.logical_model) == (owner, task, tier)
+            assert row.provider_model == row.primary_model == model
+            assert row.provider_model_version == model + "-version"
+    assert known_ids[0] != known_ids[1]
+    with Session(engine) as db:
+        assert db.get(AIUsage, known_ids[0]).provider_model == default
+
+
+def test_disabled_gateway_never_calls_provider(client, account, engine, gateway):
+    fake = FakeGemini()
+    gateway(fake, ai_gateway_enabled=False, gemini_api_key=KEY_MARKER)
+    user_id, headers = authenticate(client, account)
+    response = client.post(
+        URL, headers=headers, json={"task": "general", "input": PROMPT}
+    )
+    assert (
+        response.status_code == 503
+        and response.json()["error"]["code"] == "provider_unavailable"
+    )
+    assert fake.calls == []
+    with Session(engine) as db:
+        event = db.get(AIUsage, UUID(response.json()["request_id"]))
+        assert (event.user_id, event.primary_model, event.attempt_count) == (
+            user_id,
+            PRIMARY,
+            0,
+        )
+        assert event.provider_model is None
+
+
+def test_environment_model_options_validate_and_enforce_global_bounds(monkeypatch):
+    options = {
+        "max_input_chars": 50_000,
+        "max_output_tokens": 2_000,
+        "timeout_seconds": 60,
+    }
+    monkeypatch.setenv("GEMINI_MODEL_OPTIONS", json.dumps({PRIMARY: options}))
+    validated = Settings(
+        _env_file=None,
+        postgres_password="fixture",
+        jwt_secret="fixture-secret-only-for-local-testing",
+        gemini_model_fast=PRIMARY,
+        gemini_model_fast_fallback=FALLBACK,
+        ai_max_input_chars=150,
+        ai_max_output_tokens=40,
+        ai_provider_timeout_seconds=20,
+        ai_total_timeout_seconds=24,
+    )
+    deployment = Gateway(validated, None).router.route(Task.GENERAL)[1][0]
+    assert (
+        deployment.max_input_chars,
+        deployment.max_output_tokens,
+        deployment.timeout_seconds,
+    ) == (150, 40, 20)
+    monkeypatch.setenv("GEMINI_MODEL_OPTIONS", "{broken-json")
+    with pytest.raises(
+        ValidationError, match="GEMINI_MODEL_OPTIONS must be a JSON object"
+    ):
+        Settings(
+            _env_file=None,
+            postgres_password="fixture",
+            jwt_secret="fixture-secret-only-for-local-testing",
+            gemini_api_key=KEY_MARKER,
+        )
+
+
+@pytest.mark.parametrize("code", [401, 403, 404, 408, 504, 400, 409])
+def test_sdk_terminal_failures_do_not_retry_or_fall_back(code):
+    error = classify_api_error(errors.APIError(code, {"message": PROVIDER_MARKER}))
+
+    async def run():
+        fake = FakeGemini(error)
+        audit = RequestUsage(uuid4(), uuid4(), Task.GENERAL, Tier.FAST, monotonic())
+        with pytest.raises(AIError) as result:
+            await Gateway(config(), fake).generate(audit, "test")
+        assert [call["model_id"] for call in fake.calls] == [PRIMARY]
+        assert result.value.fault is (
+            Fault.AMBIGUOUS
+            if code in (408, 504)
+            else Fault.UNAVAILABLE
+            if code in (401, 403, 404)
+            else Fault.UPSTREAM
+        )
+        assert PROVIDER_MARKER not in str(result.value)
+
+    asyncio.run(run())
+
+
+def test_retry_wait_and_provider_attempts_share_one_monotonic_budget(monkeypatch):
+    now = 0.0
+    delays = []
+
+    async def wait(delay):
+        nonlocal now
+        delays.append(delay)
+        now += delay
+
+    async def primary_throttled():
+        nonlocal now
+        now += 0.55
+        raise AIError(Fault.RATE_LIMIT, transient=True, retry_after=0.2)
+
+    async def primary_retry_failed():
+        nonlocal now
+        now += 0.18
+        raise AIError(Fault.UPSTREAM, transient=True)
+
+    monkeypatch.setattr("app.services.ai.gateway.monotonic", lambda: now)
+    monkeypatch.setattr("app.services.ai.gateway.asyncio.sleep", wait)
+
+    async def run():
+        audit = RequestUsage(uuid4(), uuid4(), Task.GENERAL, Tier.FAST, now)
+        fake = FakeGemini(primary_throttled, primary_retry_failed, success(FALLBACK))
+        router = Gateway(
+            config(ai_total_timeout_seconds=1, ai_provider_timeout_seconds=0.8), fake
+        )
+        assert await router.generate(audit, "test") == OUTPUT
+        assert [call["model_id"] for call in fake.calls] == [PRIMARY, PRIMARY, FALLBACK]
+        assert [call["timeout"] for call in fake.calls] == pytest.approx(
+            [0.8, 0.25, 0.07]
+        )
+        assert delays == [0.2, 0]
+
+        fake = FakeGemini()
+        now_before_dispatch = RequestUsage(
+            uuid4(), uuid4(), Task.GENERAL, Tier.FAST, now - 1.1
+        )
+        with pytest.raises(AIError) as expired:
+            await Gateway(
+                config(ai_total_timeout_seconds=1, ai_provider_timeout_seconds=0.8),
+                fake,
+            ).generate(
+                now_before_dispatch,
+                "test",
+            )
+        assert expired.value.fault is Fault.DEADLINE and fake.calls == []
+
+    asyncio.run(run())
+
+
+def test_fallback_policy_can_disable_another_attempt():
+    async def run():
+        audit = RequestUsage(uuid4(), uuid4(), Task.GENERAL, Tier.FAST, monotonic())
+        fake = FakeGemini(AIError(Fault.UPSTREAM, transient=True))
+        gateway = Gateway(config(ai_max_retries=0, ai_max_fallbacks=0), fake)
+        with pytest.raises(AIError) as failure:
+            await gateway.generate(audit, "test")
+        assert failure.value.fault is Fault.UPSTREAM
+        assert len(fake.calls) == 1 and audit.fallback_model is None
+
+    asyncio.run(run())
+
+
+def test_http_saturation_and_slot_recovery(client, account, gateway):
+    entered, release = Event(), Event()
+
+    async def hold():
+        entered.set()
+        assert await asyncio.to_thread(release.wait, 2)
+        return success()
+
+    fake = FakeGemini(hold)
+    gateway(
+        fake,
+        ai_max_concurrent_requests=1,
+        ai_total_timeout_seconds=6,
+        ai_provider_timeout_seconds=5,
+    )
+    _, headers = authenticate(client, account)
+
+    def submit():
+        return client.post(
+            URL, headers=headers, json={"task": "general", "input": PROMPT}
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        inflight = workers.submit(submit)
+        try:
+            assert entered.wait(1)
+            saturated = submit()
+            assert (
+                saturated.status_code == 429
+                and saturated.json()["error"]["code"] == "gateway_busy"
+            )
+        finally:
+            release.set()
+        assert inflight.result().status_code == 200
+    assert submit().status_code == 200 and len(fake.calls) == 2
+
+
+@pytest.mark.parametrize("fault", [Fault.UNAVAILABLE, Fault.AMBIGUOUS])
+def test_failed_or_timed_out_attempt_releases_slot(
+    client, account, engine, gateway, fault
+):
+    async def stall():
+        await asyncio.Event().wait()
+
+    fake = FakeGemini(stall if fault is Fault.AMBIGUOUS else AIError(fault))
+    gateway(fake, ai_max_concurrent_requests=1, ai_provider_timeout_seconds=0.05)
+    _, headers = authenticate(client, account)
+    request = {"task": "general", "input": PROMPT}
+    failure = client.post(URL, headers=headers, json=request)
+    assert failure.status_code == fault.status
+    assert client.post(URL, headers=headers, json=request).status_code == 200
+    assert len(fake.calls) == 2
+    with Session(engine) as db:
+        row = db.get(AIUsage, UUID(failure.json()["request_id"]))
+        assert row.outcome == ("ambiguous" if fault is Fault.AMBIGUOUS else "failed")
+        assert (
+            row.latency_ms >= row.provider_latency_ms and row.completed_at is not None
+        )
+        assert (
+            row.error_code == fault.code
+            and row.retry_count == 0
+            and row.attempt_count == 1
+        )
+
+
+def test_project_existence_and_ownership_are_checked_even_without_context(
+    client, account, engine, gateway
+):
+    fake = FakeGemini()
+    gateway(fake)
+    owner, owner_headers = authenticate(client, account)
+    outsider, outsider_headers = authenticate(
+        client, account, "context-outsider@example.org"
+    )
+    saved = client.post(
+        "/api/v1/projects",
+        headers=owner_headers,
+        json={"name": "Owned Record", "description": "Owner Fixture"},
+    )
+    assert saved.status_code == 201
+    project_id = saved.json()["id"]
+    unknown = str(uuid4())
+    event_ids = []
+    for key in (project_id, unknown):
+        for include in (True, False):
+            response = client.post(
+                URL,
+                headers=outsider_headers,
+                json={
+                    "task": "general",
+                    "input": PROMPT,
+                    "project_id": key,
+                    "include_project_context": include,
+                },
+            )
+            assert response.status_code == 404
+            data = response.json()
+            assert data["error"]["code"] == "project_not_found"
+            event_ids.append(UUID(data["request_id"]))
+    assert fake.calls == []
+    response = client.post(
+        URL,
+        headers=owner_headers,
+        json={
+            "task": "general",
+            "input": PROMPT,
+            "project_id": project_id,
+        },
+    )
+    assert response.status_code == 200 and fake.calls[0]["content"] == PROMPT
+    owned_event = UUID(response.json()["request_id"])
+    assert (
+        client.get(
+            "/api/v1/ai/usage/" + str(owned_event), headers=outsider_headers
+        ).status_code
+        == 404
+    )
+    spoof = client.post(
+        URL,
+        headers=outsider_headers,
+        json={
+            "task": "general",
+            "input": PROMPT,
+            "user_id": str(owner),
+        },
+    )
+    assert spoof.status_code == 422 and len(fake.calls) == 1
+    with Session(engine) as db:
+        assert db.get(AIUsage, owned_event).user_id == owner
+        assert all(db.get(AIUsage, req).user_id == outsider for req in event_ids)
+        assert len(db.scalars(select(AIUsage)).all()) == 5
+
+
+def test_failed_reservation_prevents_generation(
+    client, account, engine, gateway, monkeypatch
+):
+    fake = FakeGemini()
+    gateway(fake)
+    _, headers = authenticate(client, account)
+
+    def fail(*args):
+        raise OperationalError("interrupted", {}, RuntimeError(PROVIDER_MARKER))
+
+    monkeypatch.setattr(ai_usage, "reserve", fail)
+    response = client.post(
+        URL, headers=headers, json={"task": "general", "input": PROMPT}
+    )
+    assert (
+        response.status_code == 503
+        and response.json()["error"]["code"] == "usage_unavailable"
+    )
+    assert fake.calls == [] and PROVIDER_MARKER not in response.text
+    with Session(engine) as db:
+        assert db.get(AIUsage, UUID(response.json()["request_id"])) is None
+
+
+def test_quota_rotates_at_utc_midnight_and_fallback_shares_reservation(
+    client,
+    account,
+    engine,
+    gateway,
+    monkeypatch,
+):
+    now = datetime(2031, 6, 18, 23, 59, 59, tzinfo=UTC)
+
+    class Clock:
+        @staticmethod
+        def now(zone):
+            return now.astimezone(zone)
+
+    monkeypatch.setattr(ai_usage, "datetime", Clock)
+    failure = AIError(Fault.UPSTREAM, transient=True)
+    fake = FakeGemini(failure, failure, success(FALLBACK))
+    gateway(fake, ai_daily_request_limit_per_user=1)
+    owner, headers = authenticate(client, account)
+    data = {"task": "general", "input": PROMPT}
+    first = client.post(URL, headers=headers, json=data)
+    assert first.status_code == 200
+    assert first.json()["model_metadata"] == {
+        "provider": "gemini",
+        "fallback_used": True,
+    }
+    same_day = client.post(URL, headers=headers, json=data)
+    assert (
+        same_day.status_code == 429
+        and same_day.json()["error"]["code"] == "daily_quota_exceeded"
+    )
+    assert len(fake.calls) == 3
+    now += timedelta(seconds=1)
+    assert client.post(URL, headers=headers, json=data).status_code == 200
+    with Session(engine) as db:
+        reservations = db.scalars(
+            select(AIDailyQuota)
+            .where(AIDailyQuota.user_id == owner)
+            .order_by(AIDailyQuota.day)
+        ).all()
+        assert [(item.day.day, item.count) for item in reservations] == [
+            (18, 1),
+            (19, 1),
+        ]
+        events = db.scalars(select(AIUsage).where(AIUsage.user_id == owner)).all()
+        assert len(events) == len({item.request_id for item in events}) == 3
+
+
+def test_user_delete_cascades_owned_usage_and_quota_only(
+    client, account, engine, gateway
+):
+    gateway(FakeGemini(), ai_daily_request_limit_per_user=1)
+    deleted, headers = authenticate(client, account)
+    retained, other = authenticate(client, account, "keep-records@example.org")
+    for auth in (headers, other):
+        response = client.post(
+            URL, headers=auth, json={"task": "general", "input": PROMPT}
+        )
+        assert response.status_code == 200
+    with Session(engine) as db:
+        db.execute(delete(User).where(User.id == deleted))
+        db.commit()
+        assert db.scalars(select(AIUsage.user_id)).all() == [retained]
+        assert db.scalars(select(AIDailyQuota.user_id)).all() == [retained]
+
+
+def test_fallback_pricing_uses_observed_attempt_and_decimal_precision(
+    client, account, engine, gateway
+):
+    gateway(
+        FakeGemini(AIError(Fault.UPSTREAM, transient=True), success(FALLBACK)),
+        ai_max_retries=0,
+        ai_pricing_revision="release-rates-v1",
+        gemini_model_options={
+            PRIMARY: {
+                "pricing": {
+                    "input_per_million": "4",
+                    "output_per_million": "10",
+                    "cached_input_per_million": "1",
+                }
+            },
+            FALLBACK: {
+                "pricing": {
+                    "input_per_million": "0.12345678",
+                    "output_per_million": "0.00001234",
+                    "cached_input_per_million": "0.00000011",
+                }
+            },
+        },
+    )
+    _, headers = authenticate(client, account)
+    response = client.post(
+        URL, headers=headers, json={"task": "general", "input": PROMPT}
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["estimated_cost"] == {
+        "amount": "0.000009876915",
+        "currency": "USD",
+        "pricing_revision": "release-rates-v1",
+    }
+    assert data["model"] == "fast" and data["model_metadata"]["fallback_used"]
+    with Session(engine) as db:
+        row = db.get(AIUsage, UUID(data["request_id"]))
+        assert (row.primary_model, row.provider_model, row.fallback_model) == (
+            PRIMARY,
+            FALLBACK,
+            FALLBACK,
+        )
+        assert row.estimated_cost == Decimal("0.000009876915")
+
+
+def test_cost_preserves_zero_and_rejects_incomplete_or_inconsistent_usage():
+    cfg = config(
+        ai_pricing_revision="valid",
+        gemini_model_options={
+            PRIMARY: {
+                "pricing": {
+                    "input_per_million": "0.12345678",
+                    "output_per_million": "0.00000004",
+                }
+            }
+        },
+    )
+    deployment = Gateway(cfg, None).router.route(Task.GENERAL)[1][0]
+    zero = TokenUsage(input_tokens=0, output_tokens=0, total_tokens=0)
+    assert estimate_cost(zero, deployment, "valid").amount == Decimal(0)
+    assert estimate_cost(zero, None, None).amount is None
+    for tokens in (
+        TokenUsage(),
+        TokenUsage(
+            input_tokens=1, output_tokens=1, cached_input_tokens=1, total_tokens=2
+        ),
+        TokenUsage(input_tokens=1, output_tokens=1, total_tokens=3),
+        TokenUsage(input_tokens=1, output_tokens=1, total_tokens=4, reasoning_tokens=1),
+    ):
+        assert estimate_cost(tokens, deployment, "valid").amount is None
+
+
+@pytest.mark.parametrize(
+    ("transport_error", "expected", "transient"),
+    [
+        (httpx2.ConnectError, Fault.UPSTREAM, True),
+        (httpx2.ReadError, Fault.AMBIGUOUS, False),
+        (httpx2.WriteTimeout, Fault.AMBIGUOUS, False),
+    ],
+)
+def test_gemini_recognizes_pre_send_and_ambiguous_transport_failures(
+    monkeypatch,
+    transport_error,
+    expected,
+    transient,
+):
+    async def request(**kwargs):
+        raise transport_error(f"{PROVIDER_MARKER} {KEY_MARKER} {PROMPT} {OUTPUT}")
+
+    async def run():
+        provider = GeminiProvider(KEY_MARKER)
+        monkeypatch.setattr(provider.aio.models, "generate_content", request)
+        try:
+            with pytest.raises(AIError) as error:
+                await provider.generate(
+                    model_id=PRIMARY,
+                    content=PROMPT,
+                    system_instruction="fixture",
+                    timeout=1,
+                    output_limit=8,
+                )
+            assert error.value.fault is expected and error.value.transient is transient
+            assert all(
+                secret not in str(error.value)
+                for secret in (PROVIDER_MARKER, KEY_MARKER, PROMPT, OUTPUT)
+            )
+        finally:
+            await provider.aclose()
+
+    asyncio.run(run())
+
+
+def test_gateway_errors_and_logs_redact_prompt_output_provider_and_credentials(
+    client,
+    account,
+    gateway,
+    engine,
+    caplog,
+):
+    fake = FakeGemini()
+    gateway(fake, gemini_api_key=KEY_MARKER)
+    _, headers = authenticate(client, account)
+    auth_header = headers["Authorization"]
+    raw_error = errors.APIError(
+        401,
+        {"message": f"{PROVIDER_MARKER} {KEY_MARKER} {auth_header} {OUTPUT} {PROMPT}"},
+    )
+    fake.steps.extend([success(), raw_error])
+    with caplog.at_level(logging.INFO, logger="uvicorn.error.researchos.ai"):
+        okay = client.post(
+            URL, headers=headers, json={"task": "general", "input": PROMPT}
+        )
+        failure = client.post(
+            URL, headers=headers, json={"task": "general", "input": PROMPT}
+        )
+    assert okay.status_code == 200 and okay.json()["output"] == OUTPUT
+    assert (
+        failure.status_code == 502
+        and failure.json()["error"]["code"] == "upstream_error"
+    )
+    assert len(fake.calls) == 2
+    assert "ai_attempt" in caplog.text and "ai_request" in caplog.text
+    with Session(engine) as db:
+        row = db.get(AIUsage, UUID(failure.json()["request_id"]))
+        ledger_fields = repr(
+            [getattr(row, column.name) for column in row.__table__.columns]
+        )
+    for secret in (
+        PROVIDER_MARKER,
+        KEY_MARKER,
+        auth_header,
+        auth_header.split()[1],
+        OUTPUT,
+        PROMPT,
+    ):
+        assert (
+            secret not in failure.text
+            and secret not in ledger_fields
+            and secret not in caplog.text
+        )
+    assert PRIMARY not in failure.text
+
+
+def test_gateway_access_scrubs_query_without_changing_other_access_records():
+    filter_ = GatewayAccessFilter()
+    for path in (URL, URL + "/", "/api/v1/projects"):
+        record = logging.LogRecord(
+            "uvicorn.access",
+            logging.INFO,
+            "",
+            1,
+            '%s - "%s %s HTTP/%s" %d',
+            ("127.0.0.1", "POST", path + "?fixture=" + KEY_MARKER, "1.1", 401),
+            None,
+        )
+        assert filter_.filter(record)
+        assert (KEY_MARKER in record.getMessage()) is (path == "/api/v1/projects")
+        assert path in record.getMessage() and "401" in record.getMessage()
+
+
+def test_provider_lifecycle_exception_logs_exclude_credentials(monkeypatch, caplog):
+    from app import main
+
+    monkeypatch.setattr(main, "settings", lambda: config(gemini_api_key=KEY_MARKER))
+
+    class BrokenClose:
+        async def aclose(self):
+            raise RuntimeError(KEY_MARKER + PROVIDER_MARKER)
+
+    def broken_init(_):
+        raise RuntimeError(KEY_MARKER + PROVIDER_MARKER)
+
+    async def run():
+        monkeypatch.setattr(main, "GeminiProvider", broken_init)
+        async with main.lifespan(main.app):
+            assert main.app.state.ai_gateway.provider is None
+        monkeypatch.setattr(main, "GeminiProvider", lambda _: BrokenClose())
+        async with main.lifespan(main.app):
+            assert main.app.state.ai_gateway.provider is not None
+
+    asyncio.run(run())
+    assert (
+        "ai_provider_init_failed" in caplog.text
+        and "ai_provider_close_failed" in caplog.text
+    )
+    assert KEY_MARKER not in caplog.text and PROVIDER_MARKER not in caplog.text

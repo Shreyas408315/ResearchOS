@@ -18,6 +18,7 @@ class AIUsage(Base):
     logical_model: Mapped[str] = mapped_column(String(24))
     outcome: Mapped[str] = mapped_column(String(24))
     provider: Mapped[str | None] = mapped_column(String(24))
+    primary_model: Mapped[str | None] = mapped_column(String(110))
     provider_model: Mapped[str | None] = mapped_column(String(110))
     provider_model_version: Mapped[str | None] = mapped_column(String(110))
     fallback_model: Mapped[str | None] = mapped_column(String(110))

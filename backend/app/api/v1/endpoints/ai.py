@@ -9,7 +9,13 @@ from uuid import UUID, uuid4
 from app.core.config import settings
 from app.core.dependencies import DB, CurrentUser
 from app.repositories import ai_usage, projects
-from app.schemas.ai import ErrorDetail, ErrorResponse, GenerateRequest, GenerateResponse
+from app.schemas.ai import (
+    ErrorDetail,
+    ErrorResponse,
+    GenerateRequest,
+    GenerateResponse,
+    ModelMetadata,
+)
 from app.services.ai.errors import AIError, Fault
 from app.services.ai.gateway import Gateway
 from app.services.ai.usage import RequestUsage
@@ -131,9 +137,14 @@ async def generate(
     gateway: Annotated[Gateway, Depends(get_gateway)],
 ) -> GenerateResponse:
     config = gateway.settings
-    tier, _ = gateway.router.route(data.task)
+    tier, models = gateway.router.route(data.task)
     audit = RequestUsage(
-        request.state.ai_request_id, user.id, data.task, tier, request.state.ai_started
+        request.state.ai_request_id,
+        user.id,
+        data.task,
+        tier,
+        request.state.ai_started,
+        primary_model=models[0].model_id if models else None,
     )
     admitted = await run_in_threadpool(
         ai_usage.reserve, db, audit, config.ai_daily_request_limit_per_user
@@ -184,6 +195,7 @@ async def generate(
         request_id=audit.request_id,
         output=output,
         model=tier,
+        model_metadata=ModelMetadata(fallback_used=audit.fallback_model is not None),
         latency_ms=latency,
         usage=audit.tokens,
         estimated_cost=audit.cost,

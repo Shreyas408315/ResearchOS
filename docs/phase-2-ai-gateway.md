@@ -7,7 +7,7 @@ ResearchOS has one authenticated text-generation endpoint. The FastAPI gateway s
 1. The versioned API bounds the request stream before JSON parsing. It then validates the request, resolves the caller through `CurrentUser`, and creates an owner-scoped usage event.
 2. If a project ID is supplied, the API reads it through the existing owner-scoped repository. Project context is opt-in. When supplied, only the name and description join the user's input. The system instruction describes them as untrusted metadata rather than research evidence. Database work finishes before any provider call.
 3. The router maps the task to `fast` or `reasoning`. The gateway owns concurrency, the deadline, retries and fallback. The Google Gen AI adapter uses the Gemini Developer API's stable `v1` async `models.generate_content` call with a server-defined system instruction and maximum output tokens. SDK retry attempts are set to one, and FastAPI lifespan closes the clients. [Google Gen AI Python SDK](https://googleapis.github.io/python-genai/) · [Gemini generateContent](https://ai.google.dev/api/generate-content) · [Gemini API versions](https://ai.google.dev/gemini-api/docs/api-versions).
-4. The response returns the logical tier, token counts, latency and optional cost. The ledger stores the requested provider model, the reported model version where available, the fallback model attempted, and the outcome.
+4. The response returns the logical tier, Gemini provider metadata, fallback status, token counts, latency and optional cost. The ledger preserves the configured primary model, the final model attempted, the provider-reported model version where available, the fallback model attempted, and the outcome.
 
 ## Setup and configuration
 
@@ -44,18 +44,22 @@ Pricing entries specify `input_per_million` and `output_per_million` in USD. Set
 
 `POST /api/v1/ai/generate` uses the existing bearer session and accepts `task` (`general`, `summarize`, `analyze`), nonblank `input`, optional UUID `project_id`, and optional boolean `include_project_context` (default false). A context request requires a project ID. A project supplied without the flag is still owner-checked. Unknown request fields are rejected.
 
-On success, the response includes `request_id`, `output`, logical `model`, `latency_ms`, `usage` (input, output, total, cached input and reasoning token counts), and `estimated_cost` (amount, currency and pricing revision). Unavailable token counts are null. Model IDs, provider request payloads, and keys stay on the server.
+On success, the response includes `request_id`, `output`, logical `model`, `model_metadata` (`provider` and `fallback_used`), `latency_ms`, `usage` (input, output, total, cached input and reasoning token counts), and `estimated_cost` (amount, currency and pricing revision). Unavailable token counts are null. Model IDs, provider request payloads, and keys stay on the server.
 
 Errors use `{"request_id":"…","error":{"code":"…","message":"…"}}`. Statuses are 401 for authentication, 404 for an inaccessible project, 413 for a large body, 422 for invalid input or content rejection, 429 for limits, 502 for provider failures, 503 for unavailability or storage, and 504 for deadline or ambiguous timeout. HTTP 429 from the provider may include `Retry-After`.
 
 ## Data and observability
 
-Migration `0002_ai_usage` adds `ai_usage_events` and `ai_daily_quotas`. An event stores one request identifier, user, task, tier and provider metadata, attempt counts, token and cost measurements, timestamps, latency and a sanitized outcome. No usage-reading API is exposed. Owner foreign keys cascade on account deletion. Operational `ai_attempt` and `ai_request` events contain metadata only. Prompts, project descriptions, output, keys, raw provider errors and bearer tokens are excluded from these records. An enabled generation forwards the input and any explicitly selected project metadata to Google for processing.
+Migration `0002_ai_usage` adds `ai_usage_events` and `ai_daily_quotas`. Migration `0003_ai_primary_model` preserves the primary model across fallback. Historical fallback events retain their known final model and leave the previously unrecorded primary null. An event stores the request identifier, user, task, tier, provider metadata, attempts, usage, timestamps, latency and a sanitized outcome. Owner foreign keys cascade on account deletion. Usage is internal to the backend.
+
+Operational `ai_attempt` and `ai_request` events contain metadata only. Prompts, project descriptions, output, keys, raw provider errors and bearer tokens are excluded. Uvicorn strips query strings from generation access records. Nginx skips its duplicate access record for the gateway. Keep request data in the JSON body and credentials in headers or deployment secrets. An enabled generation forwards the input and any explicitly selected project metadata to Google.
 
 The optional daily quota is cross-process on the shared PostgreSQL database. The concurrency cap is per process. Rate-limit and timeout behavior can still vary by provider account and configured model. Phase 2 does not provide retention automation, invoices, a global concurrent semaphore, or an AI chat screen.
 
 ## Verification and extension
 
-From `backend/`, run `python -m pytest -q` for SQLite or `python -m pytest -q --postgres` for fresh PostgreSQL test schemas. Default tests use fakes or an in-process SDK mock transport. For a small billable smoke test, explicitly set `AI_LIVE_TESTS=1` with a local key and a fast model, then run `python -m pytest -q tests/test_ai_live.py`. Docker Compose runs the migration during backend startup. Frontend checks use the existing build and test commands.
+From `backend/`, run `python -m pytest -q` for SQLite or `python -m pytest -q --postgres` for fresh PostgreSQL test schemas. Default tests use fakes or an in-process SDK mock transport. For one small billable request, set `AI_LIVE_TESTS=1` with an enabled gateway, a local key and a configured fast model, then run `python -m pytest -q --postgres --show-capture=no tests/test_ai_live.py`. The smoke authenticates a disposable user, calls the API, checks the PostgreSQL event and scans captured operational logs. Docker Compose runs the migrations during backend startup. Frontend verification uses the existing build and test commands.
+
+[Phase 2 hardening verification and acceptance evidence](phase-2-hardening.md).
 
 For a future provider, implement `TextProvider.generate` and normalize its response and failure categories. Register its client in app lifespan and extend the server-owned catalog and configuration with eligible deployments. Retain gateway ownership of deadlines, attempt counts and usage persistence. There is one registered implementation in this release, `GeminiProvider`.

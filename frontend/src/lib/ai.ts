@@ -17,6 +17,10 @@ export interface GenerateAIResponse {
   request_id: string
   output: string
   model: AIModelTier
+  model_metadata: {
+    provider: 'gemini'
+    fallback_used: boolean
+  }
   latency_ms: number
   usage: {
     input_tokens: number | null

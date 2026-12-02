@@ -9,6 +9,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.v1.router import router
+from app.core.access_logging import GatewayAccessFilter
 from app.core.config import settings
 from app.core.dependencies import DB
 from app.services.ai.gateway import Gateway
@@ -26,13 +27,23 @@ async def lifespan(app: FastAPI):
         and config.gemini_api_key
         and any(primary for primary, _ in config.gemini_models.values())
     ):
-        provider = GeminiProvider(config.gemini_api_key.get_secret_value())
+        try:
+            provider = GeminiProvider(config.gemini_api_key.get_secret_value())
+        except Exception:
+            logger.error("ai_provider_init_failed code=provider_unavailable")
     app.state.ai_gateway = Gateway(config, provider)
+    access = logging.getLogger("uvicorn.access")
+    scrub_gateway_query = GatewayAccessFilter()
+    access.addFilter(scrub_gateway_query)
     try:
         yield
     finally:
+        access.removeFilter(scrub_gateway_query)
         if provider is not None:
-            await provider.aclose()
+            try:
+                await provider.aclose()
+            except Exception:
+                logger.error("ai_provider_close_failed")
 
 
 app = FastAPI(

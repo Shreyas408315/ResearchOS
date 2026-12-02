@@ -36,6 +36,7 @@ def reserve(db: Session, audit: RequestUsage, daily_limit: int) -> bool:
             user_id=audit.user_id,
             task=audit.task,
             logical_model=audit.logical_model,
+            primary_model=audit.primary_model,
             created_at=now,
             outcome="running",
             attempt_count=0,

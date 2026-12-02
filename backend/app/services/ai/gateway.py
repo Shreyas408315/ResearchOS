@@ -84,7 +84,8 @@ class Gateway:
         model = primary
         retry = False
         while True:
-            remaining = deadline - monotonic()
+            started = monotonic()
+            remaining = deadline - started
             if remaining <= 0:
                 raise AIError(Fault.DEADLINE)
             audit.attempts += 1
@@ -93,10 +94,9 @@ class Gateway:
             if model is fallback:
                 audit.fallback_model = model.model_id
             audit.deployment = model
-            started = monotonic()
             try:
                 timeout = min(remaining, model.timeout_seconds)
-                async with asyncio.timeout(timeout):
+                async with asyncio.timeout(timeout) as timer:
                     result = await self.provider.generate(
                         model_id=model.model_id,
                         content=content,
@@ -105,6 +105,8 @@ class Gateway:
                         output_limit=primary.max_output_tokens,
                     )
                 audit.receive(result)
+                if timer.expired() or monotonic() >= started + timeout:
+                    raise AIError(Fault.DEADLINE, usage=result.usage)
                 if not result.text.strip() or len(result.text) > MAX_OUTPUT_CHARS:
                     raise AIError(Fault.UPSTREAM, usage=result.usage)
                 self._log_attempt(audit, started, "succeeded")
@@ -116,12 +118,14 @@ class Gateway:
             except Exception:
                 failure = AIError(Fault.UPSTREAM)
 
-            if failure.usage:
+            if failure.usage is not None:
                 audit.tokens = failure.usage
             audit.provider_latency_ms = round((monotonic() - started) * 1000)
             self._log_attempt(audit, started, failure.fault.code)
             if not failure.transient or failure.usage is not None:
                 raise failure from None
+            if monotonic() >= deadline:
+                raise AIError(Fault.DEADLINE) from None
             retry = audit.retries < self.settings.ai_max_retries
             if not retry:
                 if fallback is None or model is fallback:

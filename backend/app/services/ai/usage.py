@@ -23,15 +23,18 @@ def estimate_cost(
         cached and price.cached_input_per_million is None
     ):
         return estimate
+    observed_text_tokens = usage.input_tokens + usage.output_tokens
     reasoning = usage.reasoning_tokens
     if reasoning is None:
         # Without a separate reasoning count, an unexplained total can include billable tokens.
-        if (
-            usage.total_tokens is None
-            or usage.total_tokens != usage.input_tokens + usage.output_tokens
-        ):
+        if usage.total_tokens is None or usage.total_tokens != observed_text_tokens:
             return estimate
         reasoning = 0
+    if (
+        usage.total_tokens is not None
+        and usage.total_tokens != observed_text_tokens + reasoning
+    ):
+        return estimate
     billed = (
         (usage.input_tokens - cached) * price.input_per_million
         + cached * (price.cached_input_per_million or Decimal(0))
@@ -54,6 +57,7 @@ class RequestUsage:
     task: Task
     logical_model: Tier
     started: float
+    primary_model: str | None = None
     deployment: Deployment | None = None
     fallback_model: str | None = None
     attempts: int = 0
