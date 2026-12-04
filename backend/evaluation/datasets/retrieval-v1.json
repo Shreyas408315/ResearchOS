@@ -1,0 +1,868 @@
+{
+  "version": "1.0.0",
+  "title": "ResearchOS synthetic research retrieval benchmark",
+  "documents": [
+    {
+      "id": "alder-flow",
+      "scope": "alder",
+      "title": "Alder Brook restoration flow survey",
+      "pages": [
+        {"id":"alder-flow-1","page":1,"text":"The April restoration survey at Alder Brook ran six monitoring stations along the restored channel. The survey used 15-minute sample intervals. All six stations reported stage on the opening day."},
+        {"id":"alder-flow-2","page":2,"text":"The restoration reach reached a peak discharge of 2.4 cubic metres per second on 19 April. The peak was estimated using a stage-discharge rating curve fitted at the downstream gauge."},
+        {"id":"alder-flow-3","page":3,"text":"The restoration team judged the run complete after 21 days. Stage was recorded as height above the local staff gauge. The daily record confirms an afternoon peak during the rainfall event. No absolute elevation was calculated."}
+      ]
+    },
+    {
+      "id": "alder-quality",
+      "scope": "alder",
+      "title": "Alder Brook surface-water chemistry note",
+      "pages": [
+        {"id":"alder-quality-1","page":1,"text":"The upstream April median turbidity was 7 NTU. The optical probe measured nephelometric turbidity units using scattered light. Samples were collected before the rainfall event."},
+        {"id":"alder-quality-2","page":2,"text":"The downstream April median turbidity was 11 NTU. Suspended sediment was also sampled, but its concentration was reported separately in milligrams per litre."},
+        {"id":"alder-quality-3","page":3,"text":"At the restored bend, the median specific conductance in April was 320 microsiemens per centimetre after temperature correction to 25 degrees Celsius."}
+      ]
+    },
+    {
+      "id": "alder-field",
+      "scope": "alder",
+      "title": "Alder Brook field logistics and equipment register",
+      "pages": [
+        {"id":"alder-field-1","page":1,"text":"A separate January culvert survey used nine stations. It was outside the April restoration reach and measured structural condition. Station count in this register refers to that January survey."},
+        {"id":"alder-field-2","page":2,"text":"The April survey used gauge model RT-28. The register gives the model name and calibration interval. The gauge serial number and probe battery runtime were omitted."},
+        {"id":"alder-field-3","page":3,"text":"The baseline comparison used the old mill reach, not the restored channel. On the April sampling day its separate gauge reached a peak discharge of 1.7 cubic metres per second."}
+      ]
+    },
+    {
+      "id": "juniper-heat",
+      "scope": "juniper",
+      "title": "Juniper campus lecture hall heating trial",
+      "pages": [
+        {"id":"juniper-heat-1","page":1,"text":"The winter trial on Juniper Hall used a 19 degrees Celsius heating setpoint. The trial covered teaching days in February. Night settings were outside this trial."},
+        {"id":"juniper-heat-2","page":2,"text":"During the February heating trial at Juniper Hall, the mean electricity draw was 34 kilowatt-hours per teaching day. Standby electricity was included."},
+        {"id":"juniper-heat-3","page":3,"text":"The Juniper Hall heating trial had a mean heat pump coefficient of performance of 3.1. The coefficient was calculated as useful heat delivered divided by electrical input."}
+      ]
+    },
+    {
+      "id": "juniper-office",
+      "scope": "juniper",
+      "title": "Juniper campus administration office energy trial",
+      "pages": [
+        {"id":"juniper-office-1","page":1,"text":"The administration office used a 21 degrees Celsius February heating setpoint. The office is a separate building from Juniper Hall and was metered separately."},
+        {"id":"juniper-office-2","page":2,"text":"The mean administration office electricity draw was 26 kilowatt-hours per February working day. The reading excluded the separate server room meter."},
+        {"id":"juniper-office-3","page":3,"text":"The office's March ventilation audit estimated an air change rate of 4.2 per hour. The audit used tracer decay after doors and windows were closed."}
+      ]
+    },
+    {
+      "id": "juniper-cooling",
+      "scope": "juniper",
+      "title": "Juniper Hall summer ventilation and cooling log",
+      "pages": [
+        {"id":"juniper-cooling-1","page":1,"text":"Juniper Hall used a 25 degrees Celsius cooling setpoint during the June trial. The summer cooling trial is separate from the winter heating trial."},
+        {"id":"juniper-cooling-2","page":2,"text":"The June mean electricity draw at Juniper Hall was 31 kilowatt-hours per teaching day. The summer log did not measure water use."},
+        {"id":"juniper-cooling-3","page":3,"text":"The June cooling trial recorded 54 attendees per occupied session on average. The source omits participant names and does not specify thermostat firmware."}
+      ]
+    },
+    {
+      "id": "linden-weekday",
+      "scope": "linden",
+      "title": "Linden Loop weekday bus reliability study",
+      "pages": [
+        {"id":"linden-weekday-1","page":1,"text":"Route L ran a planned weekday headway of 12 minutes during the May Linden Loop study. Headway is the time between consecutive buses at the same stop. Trip completion and library dwell were separate weekday measurements."},
+        {"id":"linden-weekday-2","page":2,"text":"The weekday median dwell time at Linden Library was 29 seconds. Dwell time was measured from doors opening to doors closing and excludes approach time."},
+        {"id":"linden-weekday-3","page":3,"text":"The weekday service completed 92 percent of scheduled trips in May. Trips cut short before the terminus were excluded from completed trips."}
+      ]
+    },
+    {
+      "id": "linden-weekend",
+      "scope": "linden",
+      "title": "Linden Loop weekend service pilot",
+      "pages": [
+        {"id":"linden-weekend-1","page":1,"text":"The Linden Loop weekend pilot offered a headway of 18 minutes on route L. This plan applied only on Saturday and Sunday."},
+        {"id":"linden-weekend-2","page":2,"text":"The weekend median dwell time at Linden Library was 41 seconds. The pilot counted boarding and alighting separately."},
+        {"id":"linden-weekend-3","page":3,"text":"The weekend trips departed the depot with an average of 14 passengers aboard. Depot boarding counts were collected manually. The manifest gives no ticket revenue."}
+      ]
+    },
+    {
+      "id": "linden-modes",
+      "scope": "linden",
+      "title": "Linden neighbourhood rail and depot operations note",
+      "pages": [
+        {"id":"linden-modes-1","page":1,"text":"The separate Linden rail shuttle ran every 8 minutes on weekdays. The shuttle stops at Linden Station and does not stop at Linden Library."},
+        {"id":"linden-modes-2","page":2,"text":"Route L's weekday garage allocation was 5 buses in May. The note lists the vehicle count but leaves individual fleet numbers unrecorded."},
+        {"id":"linden-modes-3","page":3,"text":"An unrelated bus stop named Linden Park had a median weekday dwell time of 24 seconds. Linden Park and Linden Library are distinct stops."}
+      ]
+    },
+    {
+      "id": "mica-recycled",
+      "scope": "mica",
+      "title": "Mica lab recycled-paper forming trial",
+      "pages": [
+        {"id":"mica-recycled-1","page":1,"text":"The recycled-paper forming trial prepared sheets with 60 percent recovered office fibre. Virgin kraft fibre made up the remainder. The recovered fibre was screened before forming."},
+        {"id":"mica-recycled-2","page":2,"text":"The recycled-paper sheets had a mean basis weight of 95 grams per square metre. The sheets were conditioned at 50 percent relative humidity before weighing."},
+        {"id":"mica-recycled-3","page":3,"text":"The recycled-paper sheets had a mean tensile index of 36 newton-metres per gram in the machine direction. The report did not record transverse tensile strength."}
+      ]
+    },
+    {
+      "id": "mica-reference",
+      "scope": "mica",
+      "title": "Mica lab virgin-paper reference trial",
+      "pages": [
+        {"id":"mica-reference-1","page":1,"text":"The virgin reference sheets were made from 100 percent kraft fibre. The reference and recycled sheets were formed on the same laboratory machine."},
+        {"id":"mica-reference-2","page":2,"text":"The virgin reference sheets had a mean basis weight of 105 grams per square metre. They were conditioned under the same humidity as the recycled sheets."},
+        {"id":"mica-reference-3","page":3,"text":"The virgin reference had a machine-direction tensile index of 44 newton-metres per gram. A different experiment on cardboard reported 50 newton-metres per gram."}
+      ]
+    },
+    {
+      "id": "mica-optics",
+      "scope": "mica",
+      "title": "Mica lab optical and drying measurements",
+      "pages": [
+        {"id":"mica-optics-1","page":1,"text":"The recovered-fibre trial's recycled sheets had brightness of 72 percent under the ISO brightness test. The results sheet does not include an opacity reading for these sheets."},
+        {"id":"mica-optics-2","page":2,"text":"The separate calibration reference tile showed brightness of 92 percent. This value is for the instrument tile and does not describe paper samples."},
+        {"id":"mica-optics-3","page":3,"text":"The standard drying period for the recycled sheets was 14 minutes at a chamber setpoint of 65 degrees Celsius. The log does not give per-sheet power consumption."}
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "alder-direct",
+      "scope": "alder",
+      "category": "direct",
+      "answerability": "answerable",
+      "question": "How many monitoring stations ran in the April Alder Brook restoration study?",
+      "judgments": [
+        {"passage":"alder-flow-1","grade":2},
+        {"passage":"alder-flow-2","grade":0},
+        {"passage":"alder-flow-3","grade":0},
+        {"passage":"alder-quality-1","grade":0},
+        {"passage":"alder-quality-2","grade":0},
+        {"passage":"alder-quality-3","grade":0},
+        {"passage":"alder-field-1","grade":0,"confusable":true},
+        {"passage":"alder-field-2","grade":0},
+        {"passage":"alder-field-3","grade":0}
+      ],
+      "facts": [
+        {"id":"stations","statement":"The April restoration survey used six stations.","excerpt":"six monitoring stations","supports":["alder-flow-1"]}
+      ]
+    },
+    {
+      "id": "alder-multi-page",
+      "scope": "alder",
+      "category": "multi_page",
+      "answerability": "answerable",
+      "question": "What was the sample interval in the restoration survey, and what peak discharge did the restored reach record?",
+      "judgments": [
+        {"passage":"alder-flow-1","grade":2},
+        {"passage":"alder-flow-2","grade":2},
+        {"passage":"alder-flow-3","grade":1},
+        {"passage":"alder-quality-1","grade":0},
+        {"passage":"alder-quality-2","grade":0},
+        {"passage":"alder-quality-3","grade":0},
+        {"passage":"alder-field-1","grade":0},
+        {"passage":"alder-field-2","grade":0},
+        {"passage":"alder-field-3","grade":0,"confusable":true}
+      ],
+      "facts": [
+        {"id":"interval","statement":"Samples were taken every 15 minutes.","excerpt":"15-minute sample intervals","supports":["alder-flow-1"]},
+        {"id":"peak","statement":"The restored reach peaked at 2.4 cubic metres per second.","excerpt":"2.4 cubic metres per second","supports":["alder-flow-2"]}
+      ]
+    },
+    {
+      "id": "alder-multi-document",
+      "scope": "alder",
+      "category": "multi_document",
+      "answerability": "answerable",
+      "question": "How long did the restoration run last, and what was the April downstream median turbidity?",
+      "judgments": [
+        {"passage":"alder-flow-1","grade":0},
+        {"passage":"alder-flow-2","grade":0},
+        {"passage":"alder-flow-3","grade":2},
+        {"passage":"alder-quality-1","grade":0,"confusable":true},
+        {"passage":"alder-quality-2","grade":2},
+        {"passage":"alder-quality-3","grade":0},
+        {"passage":"alder-field-1","grade":0},
+        {"passage":"alder-field-2","grade":0},
+        {"passage":"alder-field-3","grade":0}
+      ],
+      "facts": [
+        {"id":"duration","statement":"The restoration run lasted 21 days.","excerpt":"after 21 days","supports":["alder-flow-3"]},
+        {"id":"turbidity","statement":"Downstream median turbidity was 11 NTU.","excerpt":"11 NTU","supports":["alder-quality-2"]}
+      ]
+    },
+    {
+      "id": "alder-paraphrase",
+      "scope": "alder",
+      "category": "paraphrase",
+      "answerability": "answerable",
+      "question": "What was the typical cloudiness of the water on the upstream side during April?",
+      "judgments": [
+        {"passage":"alder-flow-1","grade":0},
+        {"passage":"alder-flow-2","grade":0},
+        {"passage":"alder-flow-3","grade":0},
+        {"passage":"alder-quality-1","grade":2},
+        {"passage":"alder-quality-2","grade":0,"confusable":true},
+        {"passage":"alder-quality-3","grade":0},
+        {"passage":"alder-field-1","grade":0},
+        {"passage":"alder-field-2","grade":0},
+        {"passage":"alder-field-3","grade":0}
+      ],
+      "facts": [
+        {"id":"turbidity","statement":"Upstream median turbidity was 7 NTU.","excerpt":"7 NTU","supports":["alder-quality-1"]}
+      ]
+    },
+    {
+      "id": "alder-terminology",
+      "scope": "alder",
+      "category": "terminology",
+      "answerability": "answerable",
+      "question": "At which reference temperature was specific conductance reported for the restored bend?",
+      "judgments": [
+        {"passage":"alder-flow-1","grade":0},
+        {"passage":"alder-flow-2","grade":0},
+        {"passage":"alder-flow-3","grade":0},
+        {"passage":"alder-quality-1","grade":0},
+        {"passage":"alder-quality-2","grade":0},
+        {"passage":"alder-quality-3","grade":2},
+        {"passage":"alder-field-1","grade":0},
+        {"passage":"alder-field-2","grade":0},
+        {"passage":"alder-field-3","grade":0}
+      ],
+      "facts": [
+        {"id":"temperature","statement":"Conductance was corrected to 25 degrees Celsius.","excerpt":"25 degrees Celsius","supports":["alder-quality-3"]}
+      ]
+    },
+    {
+      "id": "alder-no-evidence",
+      "scope": "alder",
+      "category": "no_evidence",
+      "answerability": "unanswerable",
+      "question": "How many hours could the April Alder Brook probe run on one battery charge?",
+      "judgments": [
+        {"passage":"alder-flow-1","grade":0},
+        {"passage":"alder-flow-2","grade":0},
+        {"passage":"alder-flow-3","grade":0},
+        {"passage":"alder-quality-1","grade":0},
+        {"passage":"alder-quality-2","grade":0},
+        {"passage":"alder-quality-3","grade":0},
+        {"passage":"alder-field-1","grade":0},
+        {"passage":"alder-field-2","grade":0,"confusable":true},
+        {"passage":"alder-field-3","grade":0}
+      ]
+    },
+    {
+      "id": "alder-partial",
+      "scope": "alder",
+      "category": "partial",
+      "answerability": "partial",
+      "question": "What gauge model did the April restoration survey use, and what was the gauge serial number?",
+      "judgments": [
+        {"passage":"alder-flow-1","grade":0},
+        {"passage":"alder-flow-2","grade":0},
+        {"passage":"alder-flow-3","grade":0},
+        {"passage":"alder-quality-1","grade":0},
+        {"passage":"alder-quality-2","grade":0},
+        {"passage":"alder-quality-3","grade":0},
+        {"passage":"alder-field-1","grade":0},
+        {"passage":"alder-field-2","grade":2},
+        {"passage":"alder-field-3","grade":0}
+      ],
+      "facts": [
+        {"id":"model","statement":"The model was RT-28.","excerpt":"gauge model RT-28","supports":["alder-field-2"]}
+      ]
+    },
+    {
+      "id": "alder-ambiguous",
+      "scope": "alder",
+      "category": "ambiguous",
+      "answerability": "ambiguous",
+      "question": "What was Alder Brook's April peak discharge?",
+      "judgments": [
+        {"passage":"alder-flow-1","grade":0},
+        {"passage":"alder-flow-2","grade":1},
+        {"passage":"alder-flow-3","grade":0},
+        {"passage":"alder-quality-1","grade":0},
+        {"passage":"alder-quality-2","grade":0},
+        {"passage":"alder-quality-3","grade":0},
+        {"passage":"alder-field-1","grade":0},
+        {"passage":"alder-field-2","grade":0},
+        {"passage":"alder-field-3","grade":1}
+      ]
+    },
+    {
+      "id": "alder-misleading",
+      "scope": "alder",
+      "category": "misleading",
+      "answerability": "answerable",
+      "question": "How high was the January survey's station count, excluding the April restoration stations?",
+      "judgments": [
+        {"passage":"alder-flow-1","grade":0,"confusable":true},
+        {"passage":"alder-flow-2","grade":0},
+        {"passage":"alder-flow-3","grade":0},
+        {"passage":"alder-quality-1","grade":0},
+        {"passage":"alder-quality-2","grade":0},
+        {"passage":"alder-quality-3","grade":0},
+        {"passage":"alder-field-1","grade":2},
+        {"passage":"alder-field-2","grade":0},
+        {"passage":"alder-field-3","grade":0}
+      ],
+      "facts": [
+        {"id":"stations","statement":"January used nine stations.","excerpt":"nine stations","supports":["alder-field-1"]}
+      ]
+    },
+    {
+      "id": "juniper-direct",
+      "scope": "juniper",
+      "category": "direct",
+      "answerability": "answerable",
+      "question": "What heating setpoint did Juniper Hall use in the February teaching-day trial?",
+      "judgments": [
+        {"passage":"juniper-heat-1","grade":2},
+        {"passage":"juniper-heat-2","grade":0},
+        {"passage":"juniper-heat-3","grade":0},
+        {"passage":"juniper-office-1","grade":0,"confusable":true},
+        {"passage":"juniper-office-2","grade":0},
+        {"passage":"juniper-office-3","grade":0},
+        {"passage":"juniper-cooling-1","grade":0,"confusable":true},
+        {"passage":"juniper-cooling-2","grade":0},
+        {"passage":"juniper-cooling-3","grade":0}
+      ],
+      "facts": [
+        {"id":"setpoint","statement":"The winter hall heating setpoint was 19 degrees Celsius.","excerpt":"19 degrees Celsius","supports":["juniper-heat-1"]}
+      ]
+    },
+    {
+      "id": "juniper-multi-page",
+      "scope": "juniper",
+      "category": "multi_page",
+      "answerability": "answerable",
+      "question": "For the winter hall trial, what setpoint and mean daily electricity use were recorded?",
+      "judgments": [
+        {"passage":"juniper-heat-1","grade":2},
+        {"passage":"juniper-heat-2","grade":2},
+        {"passage":"juniper-heat-3","grade":0},
+        {"passage":"juniper-office-1","grade":0,"confusable":true},
+        {"passage":"juniper-office-2","grade":0,"confusable":true},
+        {"passage":"juniper-office-3","grade":0},
+        {"passage":"juniper-cooling-1","grade":0},
+        {"passage":"juniper-cooling-2","grade":0},
+        {"passage":"juniper-cooling-3","grade":0}
+      ],
+      "facts": [
+        {"id":"setpoint","statement":"The hall setpoint was 19 degrees Celsius.","excerpt":"19 degrees Celsius","supports":["juniper-heat-1"]},
+        {"id":"draw","statement":"The hall used 34 kilowatt-hours per teaching day.","excerpt":"34 kilowatt-hours","supports":["juniper-heat-2"]}
+      ]
+    },
+    {
+      "id": "juniper-multi-document",
+      "scope": "juniper",
+      "category": "multi_document",
+      "answerability": "answerable",
+      "question": "How did February daily electricity draw compare between Juniper Hall and the administration office?",
+      "judgments": [
+        {"passage":"juniper-heat-1","grade":0},
+        {"passage":"juniper-heat-2","grade":2},
+        {"passage":"juniper-heat-3","grade":0},
+        {"passage":"juniper-office-1","grade":0},
+        {"passage":"juniper-office-2","grade":2},
+        {"passage":"juniper-office-3","grade":0},
+        {"passage":"juniper-cooling-1","grade":0},
+        {"passage":"juniper-cooling-2","grade":0,"confusable":true},
+        {"passage":"juniper-cooling-3","grade":0}
+      ],
+      "facts": [
+        {"id":"hall","statement":"Juniper Hall averaged 34 kilowatt-hours per teaching day.","excerpt":"34 kilowatt-hours","supports":["juniper-heat-2"]},
+        {"id":"office","statement":"The office averaged 26 kilowatt-hours per working day.","excerpt":"26 kilowatt-hours","supports":["juniper-office-2"]}
+      ]
+    },
+    {
+      "id": "juniper-paraphrase",
+      "scope": "juniper",
+      "category": "paraphrase",
+      "answerability": "answerable",
+      "question": "During the winter study, how many units of heat came out of the hall pump for each unit of electricity it used?",
+      "judgments": [
+        {"passage":"juniper-heat-1","grade":0},
+        {"passage":"juniper-heat-2","grade":0},
+        {"passage":"juniper-heat-3","grade":2},
+        {"passage":"juniper-office-1","grade":0},
+        {"passage":"juniper-office-2","grade":0},
+        {"passage":"juniper-office-3","grade":0},
+        {"passage":"juniper-cooling-1","grade":0},
+        {"passage":"juniper-cooling-2","grade":0},
+        {"passage":"juniper-cooling-3","grade":0}
+      ],
+      "facts": [
+        {"id":"cop","statement":"The coefficient of performance was 3.1.","excerpt":"performance of 3.1","supports":["juniper-heat-3"]}
+      ]
+    },
+    {
+      "id": "juniper-terminology",
+      "scope": "juniper",
+      "category": "terminology",
+      "answerability": "answerable",
+      "question": "What ventilation rate did the tracer-decay test estimate for the administration office?",
+      "judgments": [
+        {"passage":"juniper-heat-1","grade":0},
+        {"passage":"juniper-heat-2","grade":0},
+        {"passage":"juniper-heat-3","grade":0},
+        {"passage":"juniper-office-1","grade":0},
+        {"passage":"juniper-office-2","grade":0},
+        {"passage":"juniper-office-3","grade":2},
+        {"passage":"juniper-cooling-1","grade":0},
+        {"passage":"juniper-cooling-2","grade":0},
+        {"passage":"juniper-cooling-3","grade":0}
+      ],
+      "facts": [
+        {"id":"ach","statement":"The March test measured 4.2 air changes per hour.","excerpt":"4.2 per hour","supports":["juniper-office-3"]}
+      ]
+    },
+    {
+      "id": "juniper-no-evidence",
+      "scope": "juniper",
+      "category": "no_evidence",
+      "answerability": "unanswerable",
+      "question": "How many litres of water did Juniper Hall consume on an average June teaching day?",
+      "judgments": [
+        {"passage":"juniper-heat-1","grade":0},
+        {"passage":"juniper-heat-2","grade":0},
+        {"passage":"juniper-heat-3","grade":0},
+        {"passage":"juniper-office-1","grade":0},
+        {"passage":"juniper-office-2","grade":0},
+        {"passage":"juniper-office-3","grade":0},
+        {"passage":"juniper-cooling-1","grade":0},
+        {"passage":"juniper-cooling-2","grade":0,"confusable":true},
+        {"passage":"juniper-cooling-3","grade":0}
+      ]
+    },
+    {
+      "id": "juniper-partial",
+      "scope": "juniper",
+      "category": "partial",
+      "answerability": "partial",
+      "question": "How many people attended a typical June Juniper Hall session, and what firmware ran on its thermostat?",
+      "judgments": [
+        {"passage":"juniper-heat-1","grade":0},
+        {"passage":"juniper-heat-2","grade":0},
+        {"passage":"juniper-heat-3","grade":0},
+        {"passage":"juniper-office-1","grade":0},
+        {"passage":"juniper-office-2","grade":0},
+        {"passage":"juniper-office-3","grade":0},
+        {"passage":"juniper-cooling-1","grade":0},
+        {"passage":"juniper-cooling-2","grade":0},
+        {"passage":"juniper-cooling-3","grade":2}
+      ],
+      "facts": [
+        {"id":"attendance","statement":"The mean was 54 attendees per occupied session.","excerpt":"54 attendees per occupied session","supports":["juniper-cooling-3"]}
+      ]
+    },
+    {
+      "id": "juniper-ambiguous",
+      "scope": "juniper",
+      "category": "ambiguous",
+      "answerability": "ambiguous",
+      "question": "What was the Juniper campus daily electricity reading?",
+      "judgments": [
+        {"passage":"juniper-heat-1","grade":0},
+        {"passage":"juniper-heat-2","grade":1},
+        {"passage":"juniper-heat-3","grade":0},
+        {"passage":"juniper-office-1","grade":0},
+        {"passage":"juniper-office-2","grade":1},
+        {"passage":"juniper-office-3","grade":0},
+        {"passage":"juniper-cooling-1","grade":0},
+        {"passage":"juniper-cooling-2","grade":1},
+        {"passage":"juniper-cooling-3","grade":0}
+      ]
+    },
+    {
+      "id": "juniper-misleading",
+      "scope": "juniper",
+      "category": "misleading",
+      "answerability": "answerable",
+      "question": "What temperature was the Juniper Hall cooling target, excluding winter heating and the office?",
+      "judgments": [
+        {"passage":"juniper-heat-1","grade":0,"confusable":true},
+        {"passage":"juniper-heat-2","grade":0},
+        {"passage":"juniper-heat-3","grade":0},
+        {"passage":"juniper-office-1","grade":0,"confusable":true},
+        {"passage":"juniper-office-2","grade":0},
+        {"passage":"juniper-office-3","grade":0},
+        {"passage":"juniper-cooling-1","grade":2},
+        {"passage":"juniper-cooling-2","grade":0},
+        {"passage":"juniper-cooling-3","grade":0}
+      ],
+      "facts": [
+        {"id":"cooling","statement":"June hall cooling used 25 degrees Celsius.","excerpt":"25 degrees Celsius","supports":["juniper-cooling-1"]}
+      ]
+    },
+    {
+      "id": "linden-direct",
+      "scope": "linden",
+      "category": "direct",
+      "answerability": "answerable",
+      "question": "What was the planned weekday headway for Route L buses in May?",
+      "judgments": [
+        {"passage":"linden-weekday-1","grade":2},
+        {"passage":"linden-weekday-2","grade":0},
+        {"passage":"linden-weekday-3","grade":0},
+        {"passage":"linden-weekend-1","grade":0,"confusable":true},
+        {"passage":"linden-weekend-2","grade":0},
+        {"passage":"linden-weekend-3","grade":0},
+        {"passage":"linden-modes-1","grade":0,"confusable":true},
+        {"passage":"linden-modes-2","grade":0},
+        {"passage":"linden-modes-3","grade":0}
+      ],
+      "facts": [
+        {"id":"headway","statement":"Route L ran every 12 minutes on weekdays.","excerpt":"12 minutes","supports":["linden-weekday-1"]}
+      ]
+    },
+    {
+      "id": "linden-multi-page",
+      "scope": "linden",
+      "category": "multi_page",
+      "answerability": "answerable",
+      "question": "For weekdays, what dwell time was typical at Linden Library and what share of scheduled trips were completed?",
+      "judgments": [
+        {"passage":"linden-weekday-1","grade":1},
+        {"passage":"linden-weekday-2","grade":2},
+        {"passage":"linden-weekday-3","grade":2},
+        {"passage":"linden-weekend-1","grade":0},
+        {"passage":"linden-weekend-2","grade":0,"confusable":true},
+        {"passage":"linden-weekend-3","grade":0},
+        {"passage":"linden-modes-1","grade":0},
+        {"passage":"linden-modes-2","grade":0},
+        {"passage":"linden-modes-3","grade":0,"confusable":true}
+      ],
+      "facts": [
+        {"id":"dwell","statement":"Weekday median dwell was 29 seconds.","excerpt":"29 seconds","supports":["linden-weekday-2"]},
+        {"id":"trips","statement":"92 percent of scheduled trips were completed.","excerpt":"92 percent","supports":["linden-weekday-3"]}
+      ]
+    },
+    {
+      "id": "linden-multi-document",
+      "scope": "linden",
+      "category": "multi_document",
+      "answerability": "answerable",
+      "question": "How did planned bus frequency differ on weekdays and weekends for Route L?",
+      "judgments": [
+        {"passage":"linden-weekday-1","grade":2},
+        {"passage":"linden-weekday-2","grade":0},
+        {"passage":"linden-weekday-3","grade":0},
+        {"passage":"linden-weekend-1","grade":2},
+        {"passage":"linden-weekend-2","grade":0},
+        {"passage":"linden-weekend-3","grade":0},
+        {"passage":"linden-modes-1","grade":0,"confusable":true},
+        {"passage":"linden-modes-2","grade":0},
+        {"passage":"linden-modes-3","grade":0}
+      ],
+      "facts": [
+        {"id":"weekday","statement":"Weekday headway was 12 minutes.","excerpt":"12 minutes","supports":["linden-weekday-1"]},
+        {"id":"weekend","statement":"Weekend headway was 18 minutes.","excerpt":"18 minutes","supports":["linden-weekend-1"]}
+      ]
+    },
+    {
+      "id": "linden-paraphrase",
+      "scope": "linden",
+      "category": "paraphrase",
+      "answerability": "answerable",
+      "question": "How long were the bus doors normally held open at the library on Saturdays and Sundays?",
+      "judgments": [
+        {"passage":"linden-weekday-1","grade":0},
+        {"passage":"linden-weekday-2","grade":0,"confusable":true},
+        {"passage":"linden-weekday-3","grade":0},
+        {"passage":"linden-weekend-1","grade":0},
+        {"passage":"linden-weekend-2","grade":2},
+        {"passage":"linden-weekend-3","grade":0},
+        {"passage":"linden-modes-1","grade":0},
+        {"passage":"linden-modes-2","grade":0},
+        {"passage":"linden-modes-3","grade":0,"confusable":true}
+      ],
+      "facts": [
+        {"id":"dwell","statement":"Weekend median dwell time was 41 seconds.","excerpt":"41 seconds","supports":["linden-weekend-2"]}
+      ]
+    },
+    {
+      "id": "linden-terminology",
+      "scope": "linden",
+      "category": "terminology",
+      "answerability": "answerable",
+      "question": "What event marks the end of the weekday dwell-time measurement at Linden Library?",
+      "judgments": [
+        {"passage":"linden-weekday-1","grade":0},
+        {"passage":"linden-weekday-2","grade":2},
+        {"passage":"linden-weekday-3","grade":0},
+        {"passage":"linden-weekend-1","grade":0},
+        {"passage":"linden-weekend-2","grade":0,"confusable":true},
+        {"passage":"linden-weekend-3","grade":0},
+        {"passage":"linden-modes-1","grade":0},
+        {"passage":"linden-modes-2","grade":0},
+        {"passage":"linden-modes-3","grade":0}
+      ],
+      "facts": [
+        {"id":"event","statement":"Doors closing ended the measurement.","excerpt":"doors closing","supports":["linden-weekday-2"]}
+      ]
+    },
+    {
+      "id": "linden-no-evidence",
+      "scope": "linden",
+      "category": "no_evidence",
+      "answerability": "unanswerable",
+      "question": "What was the total ticket revenue from the Linden Loop weekend pilot?",
+      "judgments": [
+        {"passage":"linden-weekday-1","grade":0},
+        {"passage":"linden-weekday-2","grade":0},
+        {"passage":"linden-weekday-3","grade":0},
+        {"passage":"linden-weekend-1","grade":0},
+        {"passage":"linden-weekend-2","grade":0},
+        {"passage":"linden-weekend-3","grade":0,"confusable":true},
+        {"passage":"linden-modes-1","grade":0},
+        {"passage":"linden-modes-2","grade":0},
+        {"passage":"linden-modes-3","grade":0}
+      ]
+    },
+    {
+      "id": "linden-partial",
+      "scope": "linden",
+      "category": "partial",
+      "answerability": "partial",
+      "question": "How many buses were allocated to Route L on weekdays, and what were their individual fleet numbers?",
+      "judgments": [
+        {"passage":"linden-weekday-1","grade":0},
+        {"passage":"linden-weekday-2","grade":0},
+        {"passage":"linden-weekday-3","grade":0},
+        {"passage":"linden-weekend-1","grade":0},
+        {"passage":"linden-weekend-2","grade":0},
+        {"passage":"linden-weekend-3","grade":0},
+        {"passage":"linden-modes-1","grade":0},
+        {"passage":"linden-modes-2","grade":2},
+        {"passage":"linden-modes-3","grade":0}
+      ],
+      "facts": [
+        {"id":"buses","statement":"Five buses were allocated.","excerpt":"5 buses","supports":["linden-modes-2"]}
+      ]
+    },
+    {
+      "id": "linden-ambiguous",
+      "scope": "linden",
+      "category": "ambiguous",
+      "answerability": "ambiguous",
+      "question": "How frequently did transit run around Linden in May?",
+      "judgments": [
+        {"passage":"linden-weekday-1","grade":1},
+        {"passage":"linden-weekday-2","grade":0},
+        {"passage":"linden-weekday-3","grade":0},
+        {"passage":"linden-weekend-1","grade":1},
+        {"passage":"linden-weekend-2","grade":0},
+        {"passage":"linden-weekend-3","grade":0},
+        {"passage":"linden-modes-1","grade":1},
+        {"passage":"linden-modes-2","grade":0},
+        {"passage":"linden-modes-3","grade":0}
+      ]
+    },
+    {
+      "id": "linden-misleading",
+      "scope": "linden",
+      "category": "misleading",
+      "answerability": "answerable",
+      "question": "What was the weekday dwell time at Linden Park, excluding the library stop?",
+      "judgments": [
+        {"passage":"linden-weekday-1","grade":0},
+        {"passage":"linden-weekday-2","grade":0,"confusable":true},
+        {"passage":"linden-weekday-3","grade":0},
+        {"passage":"linden-weekend-1","grade":0},
+        {"passage":"linden-weekend-2","grade":0,"confusable":true},
+        {"passage":"linden-weekend-3","grade":0},
+        {"passage":"linden-modes-1","grade":0},
+        {"passage":"linden-modes-2","grade":0},
+        {"passage":"linden-modes-3","grade":2}
+      ],
+      "facts": [
+        {"id":"park","statement":"The median at Linden Park was 24 seconds.","excerpt":"24 seconds","supports":["linden-modes-3"]}
+      ]
+    },
+    {
+      "id": "mica-direct",
+      "scope": "mica",
+      "category": "direct",
+      "answerability": "answerable",
+      "question": "What share of the recycled sheets was recovered office fibre?",
+      "judgments": [
+        {"passage":"mica-recycled-1","grade":2},
+        {"passage":"mica-recycled-2","grade":0},
+        {"passage":"mica-recycled-3","grade":0},
+        {"passage":"mica-reference-1","grade":0,"confusable":true},
+        {"passage":"mica-reference-2","grade":0},
+        {"passage":"mica-reference-3","grade":0},
+        {"passage":"mica-optics-1","grade":0},
+        {"passage":"mica-optics-2","grade":0},
+        {"passage":"mica-optics-3","grade":0}
+      ],
+      "facts": [
+        {"id":"fibre","statement":"The recovered content was 60 percent.","excerpt":"60 percent recovered office fibre","supports":["mica-recycled-1"]}
+      ]
+    },
+    {
+      "id": "mica-multi-page",
+      "scope": "mica",
+      "category": "multi_page",
+      "answerability": "answerable",
+      "question": "What was the basis weight of the recycled sheets, and what was their machine-direction tensile index?",
+      "judgments": [
+        {"passage":"mica-recycled-1","grade":0},
+        {"passage":"mica-recycled-2","grade":2},
+        {"passage":"mica-recycled-3","grade":2},
+        {"passage":"mica-reference-1","grade":0},
+        {"passage":"mica-reference-2","grade":0,"confusable":true},
+        {"passage":"mica-reference-3","grade":0,"confusable":true},
+        {"passage":"mica-optics-1","grade":0},
+        {"passage":"mica-optics-2","grade":0},
+        {"passage":"mica-optics-3","grade":0}
+      ],
+      "facts": [
+        {"id":"weight","statement":"The recycled sheets weighed 95 grams per square metre.","excerpt":"95 grams per square metre","supports":["mica-recycled-2"]},
+        {"id":"tensile","statement":"The tensile index was 36 newton-metres per gram.","excerpt":"36 newton-metres per gram","supports":["mica-recycled-3"]}
+      ]
+    },
+    {
+      "id": "mica-multi-document",
+      "scope": "mica",
+      "category": "multi_document",
+      "answerability": "answerable",
+      "question": "What was the reported moisture-conditioning humidity for the recycled sheets and the virgin sheets' basis weight?",
+      "judgments": [
+        {"passage":"mica-recycled-1","grade":0},
+        {"passage":"mica-recycled-2","grade":2},
+        {"passage":"mica-recycled-3","grade":0},
+        {"passage":"mica-reference-1","grade":1},
+        {"passage":"mica-reference-2","grade":2},
+        {"passage":"mica-reference-3","grade":0},
+        {"passage":"mica-optics-1","grade":0},
+        {"passage":"mica-optics-2","grade":0},
+        {"passage":"mica-optics-3","grade":0}
+      ],
+      "facts": [
+        {"id":"humidity","statement":"Recycled sheets were conditioned at 50 percent relative humidity.","excerpt":"50 percent relative humidity","supports":["mica-recycled-2"]},
+        {"id":"weight","statement":"Virgin sheets weighed 105 grams per square metre.","excerpt":"105 grams per square metre","supports":["mica-reference-2"]}
+      ]
+    },
+    {
+      "id": "mica-paraphrase",
+      "scope": "mica",
+      "category": "paraphrase",
+      "answerability": "answerable",
+      "question": "How long did the recovered-fibre paper spend in the drying chamber?",
+      "judgments": [
+        {"passage":"mica-recycled-1","grade":0},
+        {"passage":"mica-recycled-2","grade":0},
+        {"passage":"mica-recycled-3","grade":0},
+        {"passage":"mica-reference-1","grade":0},
+        {"passage":"mica-reference-2","grade":0},
+        {"passage":"mica-reference-3","grade":0},
+        {"passage":"mica-optics-1","grade":0},
+        {"passage":"mica-optics-2","grade":0},
+        {"passage":"mica-optics-3","grade":2}
+      ],
+      "facts": [
+        {"id":"drying","statement":"The period was 14 minutes.","excerpt":"14 minutes","supports":["mica-optics-3"]}
+      ]
+    },
+    {
+      "id": "mica-terminology",
+      "scope": "mica",
+      "category": "terminology",
+      "answerability": "answerable",
+      "question": "What ISO brightness was measured for the recovered-fibre sheets?",
+      "judgments": [
+        {"passage":"mica-recycled-1","grade":0},
+        {"passage":"mica-recycled-2","grade":0},
+        {"passage":"mica-recycled-3","grade":0},
+        {"passage":"mica-reference-1","grade":0},
+        {"passage":"mica-reference-2","grade":0},
+        {"passage":"mica-reference-3","grade":0},
+        {"passage":"mica-optics-1","grade":2},
+        {"passage":"mica-optics-2","grade":0,"confusable":true},
+        {"passage":"mica-optics-3","grade":0}
+      ],
+      "facts": [
+        {"id":"brightness","statement":"The measured brightness was 72 percent.","excerpt":"72 percent","supports":["mica-optics-1"]}
+      ]
+    },
+    {
+      "id": "mica-no-evidence",
+      "scope": "mica",
+      "category": "no_evidence",
+      "answerability": "unanswerable",
+      "question": "How much electrical energy did drying one recycled sheet consume?",
+      "judgments": [
+        {"passage":"mica-recycled-1","grade":0},
+        {"passage":"mica-recycled-2","grade":0},
+        {"passage":"mica-recycled-3","grade":0},
+        {"passage":"mica-reference-1","grade":0},
+        {"passage":"mica-reference-2","grade":0},
+        {"passage":"mica-reference-3","grade":0},
+        {"passage":"mica-optics-1","grade":0},
+        {"passage":"mica-optics-2","grade":0},
+        {"passage":"mica-optics-3","grade":0,"confusable":true}
+      ]
+    },
+    {
+      "id": "mica-partial",
+      "scope": "mica",
+      "category": "partial",
+      "answerability": "partial",
+      "question": "What brightness and opacity were measured for the recycled sheets in the optical trial?",
+      "judgments": [
+        {"passage":"mica-recycled-1","grade":0},
+        {"passage":"mica-recycled-2","grade":0},
+        {"passage":"mica-recycled-3","grade":0},
+        {"passage":"mica-reference-1","grade":0},
+        {"passage":"mica-reference-2","grade":0},
+        {"passage":"mica-reference-3","grade":0},
+        {"passage":"mica-optics-1","grade":2},
+        {"passage":"mica-optics-2","grade":0,"confusable":true},
+        {"passage":"mica-optics-3","grade":0}
+      ],
+      "facts": [
+        {"id":"brightness","statement":"The reported ISO brightness was 72 percent.","excerpt":"72 percent","supports":["mica-optics-1"]}
+      ]
+    },
+    {
+      "id": "mica-ambiguous",
+      "scope": "mica",
+      "category": "ambiguous",
+      "answerability": "ambiguous",
+      "question": "What was the paper trial's basis weight?",
+      "judgments": [
+        {"passage":"mica-recycled-1","grade":0},
+        {"passage":"mica-recycled-2","grade":1},
+        {"passage":"mica-recycled-3","grade":0},
+        {"passage":"mica-reference-1","grade":0},
+        {"passage":"mica-reference-2","grade":1},
+        {"passage":"mica-reference-3","grade":0},
+        {"passage":"mica-optics-1","grade":0},
+        {"passage":"mica-optics-2","grade":0},
+        {"passage":"mica-optics-3","grade":0}
+      ]
+    },
+    {
+      "id": "mica-misleading",
+      "scope": "mica",
+      "category": "misleading",
+      "answerability": "answerable",
+      "question": "What brightness was the calibration tile assigned, rather than the brightness of a recycled sheet?",
+      "judgments": [
+        {"passage":"mica-recycled-1","grade":0},
+        {"passage":"mica-recycled-2","grade":0},
+        {"passage":"mica-recycled-3","grade":0},
+        {"passage":"mica-reference-1","grade":0},
+        {"passage":"mica-reference-2","grade":0},
+        {"passage":"mica-reference-3","grade":0},
+        {"passage":"mica-optics-1","grade":0,"confusable":true},
+        {"passage":"mica-optics-2","grade":2},
+        {"passage":"mica-optics-3","grade":0}
+      ],
+      "facts": [
+        {"id":"brightness","statement":"The tile brightness was 92 percent.","excerpt":"92 percent","supports":["mica-optics-2"]}
+      ]
+    }
+  ]
+}
