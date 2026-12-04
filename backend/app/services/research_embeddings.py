@@ -15,6 +15,14 @@ class Embedder(Protocol):
     async def embed_many(self, contents: list[str]) -> list[list[float]]: ...
 
 
+def passage_input(title: str, content: str) -> str:
+    return f"title: {title} | text: {content}"
+
+
+def question_input(question: str) -> str:
+    return f"task: question answering | query: {question}"
+
+
 def validate_vector(values, dimensions: int) -> list[float]:
     if values is None or len(values) != dimensions:
         raise EmbeddingFailure("invalid_embedding")

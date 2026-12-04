@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.models import ResearchChunk, ResearchDocument
-from app.services.research_embeddings import Embedder, EmbeddingFailure, validate_vector
+from app.services.research_embeddings import Embedder, EmbeddingFailure, passage_input, validate_vector
 from app.services.research_pdf import PdfFailure, chunk_pages, read_pdf
 from app.services.research_storage import document_path, staged_path
 
@@ -99,7 +99,7 @@ async def process_document(bind, project_id: UUID, document_id: UUID, config: Se
                 for start in range(0, len(chunks), 8):
                     batch = chunks[start:start + 8]
                     vectors = await embedder.embed_many([
-                        f"title: {title} | text: {content}" for _, content in batch
+                        passage_input(title, content) for _, content in batch
                     ])
                     if len(vectors) != len(batch):
                         raise EmbeddingFailure("invalid_embedding")

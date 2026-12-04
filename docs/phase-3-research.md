@@ -24,7 +24,11 @@ PostgreSQL uses exact pgvector cosine distance restricted to the caller's projec
 | `RESEARCH_CHUNK_CHARS`, `RESEARCH_CHUNK_OVERLAP` | `1000`, `120` |
 | `RESEARCH_TOP_K`, `RESEARCH_MAX_COSINE_DISTANCE` | `5`, `0.65` |
 
-Questions receive passage evidence labeled with local integers. The prompt treats document text as untrusted data and asks for JSON with cited evidence. The server rejects invalid references and resolves valid ones to its own document IDs, chunk IDs, source titles, and page numbers. If retrieval supplies no evidence or the model returns an invalid citation response, the API returns insufficient evidence. Citation validation verifies provenance. It cannot independently prove that a generated claim follows from a passage.
+Cosine distance ranks candidates. The server returns `insufficient_evidence` without calling text generation when there are no indexed documents or no passages pass retrieval. For retrieved passages, one gateway call evaluates all supplied evidence and returns `answered`, `partially_answered`, `conflicting_evidence`, or `insufficient_evidence`. Partial answers list what the passages do not establish. Conflicts show separate cited accounts.
+
+The prompt treats document text as untrusted. Each returned claim must have a short quotation copied from a retrieved passage. The server checks quotations, resolves citation metadata from the database, and inserts the citation markers itself. Citation validation verifies provenance but cannot prove semantic entailment. An invalid response produces a sanitized upstream error. Ambiguous generation timeouts remain terminal and preserve the gateway’s no-retry policy.
+
+The gateway records token usage and calculates an estimate when the serving model, including any fallback, has a pricing entry in `GEMINI_MODEL_OPTIONS`, a configured `AI_PRICING_REVISION`, and sufficient token metadata. A missing rate or incomplete counts leaves `estimated_cost` null. Estimates describe configured rates. [Gemini pricing](https://aistudio.google.com/docs/pricing)
 
 ## API
 

@@ -1,6 +1,5 @@
 import hashlib
 import json
-import re
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import cached_property
@@ -9,12 +8,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-def quote_in_passage(quote: str, content: str) -> bool:
-    if not quote or not any(character.isalnum() for character in quote):
-        return False
-    prefix = r"(?<!\w)" if quote[0].isalnum() else ""
-    suffix = r"(?!\w)" if quote[-1].isalnum() else ""
-    return re.search(prefix + re.escape(quote) + suffix, " ".join(content.split())) is not None
+from app.services.research_grounding import quote_in_passage
 
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9-]{0,63}$")]
 Label = Annotated[str, StringConstraints(min_length=1, max_length=240)]

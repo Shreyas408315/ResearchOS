@@ -1,0 +1,2 @@
+# Optional benchmark-only process memory sampling. Run inference with Ollama 0.20.4.
+psutil==7.2.2

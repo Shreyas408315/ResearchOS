@@ -38,7 +38,15 @@ class Citation(Source):
     reference: int
 
 
+AnswerStatus = Literal["answered", "partially_answered", "insufficient_evidence", "conflicting_evidence"]
+AbstentionReason = Literal[
+    "no_indexed_documents", "no_relevant_passages", "not_supported_by_passages", "evidence_changed"
+]
+
+
 class Answer(BaseModel):
-    status: Literal["answered", "insufficient_evidence"]
+    status: AnswerStatus
     answer: str
     citations: list[Citation] = Field(default_factory=list)
+    missing: str | None = None
+    reason: AbstentionReason | None = None

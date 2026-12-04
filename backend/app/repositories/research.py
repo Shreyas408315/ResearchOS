@@ -9,6 +9,9 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.models import Project, ResearchChunk, ResearchDocument
 
+CANDIDATE_MULTIPLIER = 4
+OVERLAP_THRESHOLD = 0.85
+
 
 def documents(owner: UUID, project_id: UUID):
     return (
@@ -55,7 +58,7 @@ def retrieve(db: Session, owner: UUID, project: UUID, vector: list[float], confi
         .join(Project, docs.project_id == Project.id)
         .where(Project.id == project, Project.owner_id == owner, current_index(config))
     )
-    limit = config.research_top_k * 4
+    limit = config.research_top_k * CANDIDATE_MULTIPLIER
     if db.get_bind().dialect.name == "postgresql":
         # Qualify the operator to also support isolated schemas in the test suite.
         cosine = chunks.embedding.op("OPERATOR(public.<=>)", return_type=Float())(vector)
@@ -98,4 +101,4 @@ def overlapping(first: Passage, second: Passage) -> bool:
     first_words = first.content.casefold().split()
     second_words = second.content.casefold().split()
     first_set, second_set = set(first_words), set(second_words)
-    return len(first_set & second_set) / max(1, min(len(first_set), len(second_set))) >= 0.85
+    return len(first_set & second_set) / max(1, min(len(first_set), len(second_set))) >= OVERLAP_THRESHOLD

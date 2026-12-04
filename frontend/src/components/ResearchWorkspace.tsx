@@ -6,11 +6,17 @@ import { Button } from './ui/button'
 import { Skeleton } from './ui/skeleton'
 import {
   askResearch, deleteDocument, inspectSource, listDocuments, retryDocument, uploadDocument,
-  type Citation, type ResearchDocument,
+  type Citation, type ResearchAnswer, type ResearchDocument,
 } from '../lib/research'
 import './research-workspace.css'
 
 const labels = { queued: 'Queued', processing: 'Processing', ready: 'Indexed', failed: 'Needs attention' }
+const answerLabels: Record<ResearchAnswer['status'], string> = {
+  answered: 'Answer',
+  partially_answered: 'Partial answer',
+  insufficient_evidence: 'Insufficient evidence',
+  conflicting_evidence: 'Conflicting evidence',
+}
 const errorLabels: Record<string, string> = {
   no_extractable_text: 'No text could be extracted. Scanned PDFs aren’t supported yet.',
   invalid_pdf: 'This PDF is damaged or unreadable.',
@@ -163,7 +169,7 @@ export function ResearchWorkspace({ projectId, owner }: { projectId: string; own
           {answer.isPending && <div className="research-reader" role="status"><p>Reading the indexed passages…</p><Skeleton className="research-skeleton" /></div>}
           {answer.error && <p className="error research-feedback" role="alert">{errorMessage(answer.error)}</p>}
           {answer.data && <div className="research-reader" aria-live="polite">
-            <h4>{answer.data.status === 'answered' ? 'Answer' : 'Insufficient evidence'}</h4>
+            <h4>{answerLabels[answer.data.status]}</h4>
             <p className="research-asked">{submitted}</p>
             <p className="research-answer-text">{answer.data.answer.split(/(\[\d+\])/).map((part, index) => {
               const match = part.match(/^\[(\d+)\]$/)
@@ -173,6 +179,10 @@ export function ResearchWorkspace({ projectId, owner }: { projectId: string; own
                 onClick={(event) => setShowing({ citation: item, trigger: event.currentTarget })}>{item.reference}</button>
                 : <Fragment key={index}>{part}</Fragment>
             })}</p>
+            {answer.data.missing && <div className="research-missing">
+              <strong>What the sources don’t establish</strong>
+              <p>{answer.data.missing}</p>
+            </div>}
             {answer.data.citations.length > 0 && <ol className="research-sources" aria-label="Cited sources">
               {answer.data.citations.map((item) => <li key={item.reference}>
                 <button type="button" onClick={(event) => setShowing({ citation: item, trigger: event.currentTarget })}>
