@@ -25,9 +25,10 @@ export type Source = {
 
 export type Citation = Source & { reference: number }
 export type ResearchAnswer = {
-  status: 'answered' | 'insufficient_evidence'
+  status: 'answered' | 'partially_answered' | 'insufficient_evidence' | 'conflicting_evidence'
   answer: string
   citations: Citation[]
+  missing?: string | null
 }
 
 const projectPath = (project: string) => '/projects/' + project

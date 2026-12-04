@@ -1,0 +1,41 @@
+flowchart TD
+    OWNER["Authenticated project owner"] -- "start" --> Q["queued"]
+    Q -- "Fenced worker begins planning" --> P["planning"]
+    P -- "Plan within consent" --> R["running"]
+    P -- "Exact scope needs consent" --> SH["awaiting_scope_approval"]
+    SH -- "Owner approves exact eligible scope" --> R
+    SH -- "Owner rejects required scope" --> F["failed"]
+
+    R -. "Bounded parallel work" .-> TOOLS["Scoped retrieval and analysis with optional consented discovery"]
+    TOOLS -. "Metadata candidates remain separate from evidence" .-> SOURCES["Governed intake, signed review and indexing"]
+    R -- "Join eligible findings" --> C["critic_review"]
+    R -- "Authorized search establishes insufficient support" --> A["abstained"]
+    C -- "Evidence fails to support an answer" --> A
+    C -- "Specific bounded follow-up" --> V["revision_pending"]
+    R -- "Evidence invalidated, follow-up available" --> V
+    S["synthesizing"] -- "Evidence invalidated, follow-up available" --> V
+    T["rendering"] -- "Evidence invalidated, follow-up available" --> V
+    C -- "Evidence invalidated, follow-up available" --> V
+    V -- "Revision within consent" --> R
+    V -- "Revision needs expanded scope" --> SH
+    C -- "Supported claims" --> S
+    S -- "Typed synthesis accepted" --> T
+    T -- "Fenced private report commit" --> D["completed"]
+    D -. "Result kind and delivery metadata" .-> REPORT["Complete, partial or conflicting result with owner-controlled export"]
+
+    P -- "Unresolved attempt and safe continuation available" --> CH["awaiting_continuation"]
+    R -- "Unresolved attempt and safe continuation available" --> CH
+    C -- "Unresolved attempt and safe continuation available" --> CH
+    S -- "Unresolved attempt and safe continuation available" --> CH
+    CH -- "Owner continues without step to stored phase" --> P
+    CH -- "Owner continues without step to stored phase" --> R
+    CH -- "Owner continues without step to stored phase" --> C
+    CH -- "Owner continues without step to stored phase" --> S
+
+    Q -. "Common exit rules" .-> EXITS["Common exits defined in the transition table"]
+    EXITS -- "Unrecoverable failure in schedulable execution" --> F
+    EXITS -- "Owner cancels schedulable execution or either hold" --> K["cancel_requested"]
+    K -- "Timer finalizes independently of accounting" --> END["cancelled"]
+    EXITS -- "Due limit in schedulable execution or either hold" --> X["expired"]
+    R -. "Fenced checkpoints" .-> L["PostgreSQL steps, attempts, receipts and events"]
+    L -. "After restart" .-> REC["Recheck authority, budget and time before resuming eligible work"]

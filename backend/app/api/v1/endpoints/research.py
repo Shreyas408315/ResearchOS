@@ -19,8 +19,8 @@ from app.schemas.research import Answer, DocumentRead, Question, Source
 from app.services.ai.catalog import Task
 from app.services.ai.errors import AIError, Fault
 from app.services.ai.providers.gemini import GeminiProvider
-from app.services.research_embeddings import Embedder, EmbeddingFailure, GeminiEmbedder, validate_vector
-from app.services.research_grounding import build_prompt, insufficient, validate_answer
+from app.services.research_embeddings import Embedder, EmbeddingFailure, GeminiEmbedder, question_input, validate_vector
+from app.services.research_grounding import InvalidGrounding, build_prompt, insufficient, validate_answer
 from app.services.research_pdf import clean_label
 from app.services.research_processing import process_document, retry_allowed
 from app.services.research_storage import (
@@ -213,7 +213,7 @@ async def ask(
                                      .where(research.current_index(config)).limit(1))
     await run_in_threadpool(db.rollback)
     if indexed is None:
-        return insufficient()
+        return insufficient("no_indexed_documents")
     if embedder is None:
         raise AIError(Fault.UNAVAILABLE)
     slots = request.app.state.research_query_slots
@@ -221,7 +221,7 @@ async def ask(
         raise AIError(Fault.BUSY)
     try:
         async with slots:
-            result = await embedder.embed_many([f"task: question answering | query: {data.question}"])
+            result = await embedder.embed_many([question_input(data.question)])
         if len(result) != 1:
             raise EmbeddingFailure("invalid_embedding")
         vector = validate_vector(result[0], config.research_embedding_dimensions)
@@ -230,19 +230,22 @@ async def ask(
     passages = await run_in_threadpool(research.retrieve, db, owner, project_id, vector, config)
     await run_in_threadpool(db.rollback)
     if not passages:
-        return insufficient()
+        return insufficient("no_relevant_passages")
     _, models = gateway.router.route(Task.ANALYZE)
     if not models:
         raise AIError(Fault.UNAVAILABLE)
     prompt, evidence = build_prompt(data.question, passages, models[0].max_input_chars)
     if not evidence:
-        return insufficient()
+        raise AIError(Fault.INPUT_TOO_LARGE)
     await run_in_threadpool(db.refresh, user)
     generated = await ai.generate(
         GenerateRequest(task=Task.ANALYZE, input=prompt, project_id=project_id),
         request, user, db, gateway,
     )
-    result = validate_answer(generated.output, evidence)
+    try:
+        result = validate_answer(generated.output, evidence)
+    except InvalidGrounding:
+        raise AIError(Fault.UPSTREAM) from None
     if result.citations:
         current = await run_in_threadpool(db.scalars, select(ResearchChunk.id)
             .join(ResearchDocument, ResearchDocument.id == ResearchChunk.document_id)
@@ -251,7 +254,7 @@ async def ask(
                    ResearchChunk.project_id == project_id, Project.owner_id == owner,
                    research.current_index(config)))
         if set(current) != {item.chunk_id for item in result.citations}:
-            return insufficient()
+            return insufficient("evidence_changed")
     return result
 
 

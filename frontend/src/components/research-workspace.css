@@ -148,6 +148,16 @@
 .research-asked { font-size: var(--type-meta); color: var(--muted); overflow-wrap: anywhere; }
 .research-answer-text, .research-excerpt { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
 .research-answer-text { font-size: var(--type-label); }
+.research-missing {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-inline-start: 2px solid var(--control-line);
+  background: var(--subtle);
+  color: var(--ink);
+  font-size: var(--type-label);
+  overflow-wrap: anywhere;
+}
 .research-citation, .research-citation-label {
   display: inline-grid;
   place-items: center;

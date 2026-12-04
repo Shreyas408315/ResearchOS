@@ -1,0 +1,153 @@
+erDiagram
+    USERS ||..o{ PROJECTS : owns
+    USERS ||..o{ AUTH_SESSIONS : authenticates
+    USERS ||..o{ AI_USAGE_EVENTS : accounts_for
+    PROJECTS ||..o{ RESEARCH_DOCUMENTS : contains
+    RESEARCH_DOCUMENTS ||..o{ RESEARCH_CHUNKS : indexes
+    USERS ||..o{ RESEARCH_RUN : owns
+    PROJECTS ||..o{ RESEARCH_RUN : scopes
+    USERS ||--o{ RESEARCH_PROJECTION_HEAD : binds
+    PROJECTS ||--o{ RESEARCH_PROJECTION_HEAD : scopes
+    RESEARCH_PROJECTION_HEAD ||..o{ RESEARCH_SOURCE_GRANT : contains_epochs
+    RESEARCH_RUN ||..o{ RESEARCH_STEP : schedules
+    RESEARCH_STEP ||..o{ RESEARCH_STEP_ATTEMPT : records
+    AI_USAGE_EVENTS |o..o| RESEARCH_STEP_ATTEMPT : correlates
+    RESEARCH_STEP_ATTEMPT ||..o| RESEARCH_RUN_RESERVATION : reserves
+    RESEARCH_RUN ||--o{ RESEARCH_RUN_EVENT : records
+    RESEARCH_RUN ||..o{ RESEARCH_APPROVAL_RECEIPT : requests
+    RESEARCH_RUN_EVENT ||..o| RESEARCH_APPROVAL_RECEIPT : acknowledges
+    RESEARCH_STEP ||..o{ RESEARCH_EVIDENCE_REF : admits
+    RESEARCH_SOURCE_GRANT ||..o{ RESEARCH_EVIDENCE_REF : authorizes
+    RESEARCH_STEP ||..o{ RESEARCH_CLAIM : produces
+    RESEARCH_CLAIM ||--o{ RESEARCH_CLAIM_EVIDENCE : links
+    RESEARCH_EVIDENCE_REF ||--o{ RESEARCH_CLAIM_EVIDENCE : supports
+    RESEARCH_STEP ||..o{ RESEARCH_ARTIFACT : renders
+    RESEARCH_ARTIFACT ||--o{ RESEARCH_ARTIFACT_CLAIM : includes
+    RESEARCH_CLAIM ||--o{ RESEARCH_ARTIFACT_CLAIM : cited_by
+
+    USERS {
+        uuid id PK
+    }
+    PROJECTS {
+        uuid id PK
+        uuid owner_id FK
+    }
+    AUTH_SESSIONS {
+        uuid id PK
+        uuid user_id FK
+    }
+    AI_USAGE_EVENTS {
+        uuid request_id PK
+        uuid user_id FK
+    }
+    RESEARCH_DOCUMENTS {
+        uuid id PK
+        uuid project_id FK
+        string sha256
+    }
+    RESEARCH_CHUNKS {
+        uuid id PK
+        uuid project_id FK
+        uuid document_id FK
+        int page
+    }
+    RESEARCH_RUN {
+        uuid run_id PK
+        uuid owner_user_id FK
+        uuid project_id FK
+        uuid origin_session_id
+        string state
+        bigint fence
+        bigint state_version
+        datetime expires_at
+    }
+    RESEARCH_STEP {
+        uuid step_id PK
+        uuid owner_user_id FK
+        uuid project_id FK
+        uuid run_id FK
+        int phase_revision
+        string input_digest
+    }
+    RESEARCH_STEP_ATTEMPT {
+        uuid attempt_id PK
+        uuid step_id FK
+        uuid run_id FK
+        uuid gateway_request_id UK
+        uuid ledger_request_id FK
+        bigint run_fence
+        datetime dispatch_intent_at
+    }
+    RESEARCH_RUN_EVENT {
+        uuid owner_user_id PK, FK
+        uuid project_id PK, FK
+        uuid run_id PK, FK
+        bigint seq PK
+        string event_type
+    }
+    RESEARCH_EVIDENCE_REF {
+        uuid evidence_id PK
+        uuid run_id FK
+        uuid admitted_by_step_id FK
+        uuid grant_id FK
+        uuid document_id
+        string document_sha256
+        uuid chunk_id
+        int physical_page
+    }
+    RESEARCH_CLAIM {
+        uuid claim_id PK
+        uuid run_id FK
+        uuid created_by_step_id FK
+        int revision
+    }
+    RESEARCH_CLAIM_EVIDENCE {
+        uuid owner_user_id PK, FK
+        uuid project_id PK, FK
+        uuid run_id PK, FK
+        uuid claim_id PK, FK
+        uuid evidence_id PK, FK
+        string relation PK
+    }
+    RESEARCH_ARTIFACT {
+        uuid artifact_id PK
+        uuid run_id FK
+        uuid produced_by_step_id FK
+        int revision
+        string status
+    }
+    RESEARCH_APPROVAL_RECEIPT {
+        uuid receipt_id PK
+        uuid run_id FK
+        bigint event_seq FK
+        string challenge_digest
+    }
+    RESEARCH_RUN_RESERVATION {
+        uuid reservation_id PK
+        uuid run_id FK
+        uuid attempt_id FK
+        string status
+    }
+    RESEARCH_PROJECTION_HEAD {
+        uuid owner_user_id PK, FK
+        uuid project_id PK, FK
+        bigint epoch
+        string manifest_digest
+    }
+    RESEARCH_SOURCE_GRANT {
+        uuid grant_id PK
+        uuid owner_user_id FK
+        uuid project_id FK
+        bigint epoch
+        string source_id
+        int source_revision
+        uuid document_id
+        string rights_digest
+    }
+    RESEARCH_ARTIFACT_CLAIM {
+        uuid owner_user_id PK, FK
+        uuid project_id PK, FK
+        uuid run_id PK, FK
+        uuid artifact_id PK, FK
+        uuid claim_id PK, FK
+    }

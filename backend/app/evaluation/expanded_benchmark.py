@@ -2,12 +2,10 @@ from datetime import date
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, model_validator
 
 from app.evaluation.dataset import Answerability, Identifier, Label, PageNumber, Record, require_unique
-
-BACKEND = Path(__file__).resolve().parents[2]
-Digest = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
+from app.evaluation.retrieval import BACKEND, Digest
 
 DEFAULT_EXPANDED = BACKEND / "evaluation" / "datasets" / "retrieval-expanded-v1.json"
 CATEGORIES = (
